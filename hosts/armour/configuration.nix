@@ -29,7 +29,6 @@ in
     ./hardware.nix
 
     ../../nixos/brave.nix
-    # ../../nixos/hyprland.nix
     (import ../../nixos/kernel.nix {
       inherit pkgs lib config;
       modlistFile = ./modlist.txt;
@@ -38,11 +37,10 @@ in
     ../../nixos/logs.nix
     ../../nixos/niri.nix
     ../../nixos/nix.nix
-    #    ../../nixos/ollama.nix
     ../../nixos/security.nix
     ../../nixos/ssh.nix
     ../../nixos/steam.nix
-    #    ../../nixos/strata.nix
+    ../../nixos/strata.nix
     ../../nixos/time.nix
     ../../nixos/users.nix
     ../../nixos/zsh.nix
@@ -79,9 +77,9 @@ in
       tor-browser
       vlc
     ])
-    #    ++ (with inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}; [
-    #      omp
-    #    ])
+    ++ (with inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}; [
+      omp
+    ])
     ++ [
       awakenedpoetrade
       bambu

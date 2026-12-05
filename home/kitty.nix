@@ -19,8 +19,7 @@
       confirm_os_window_close = 0;
       enable_audio_bell = false;
       scrollback_lines = 100000;
-#      shell = "${pkgs.zsh}/bin/zsh -l -c ${pkgs.zellij}/bin/zellij";
-      shell = "${pkgs.zsh}/bin/zsh -l";
+      shell = "${pkgs.zsh}/bin/zsh -l -c ${pkgs.zellij}/bin/zellij";
       update_check_interval = 0;
     };
 

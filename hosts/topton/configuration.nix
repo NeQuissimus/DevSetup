@@ -74,7 +74,7 @@
     ];
   };
 
-  home-manager.useUserPackages = false;
+  home-manager.useUserPackages = lib.mkForce false;
 
   i18n = {
     defaultLocale = "en_US.UTF-8";

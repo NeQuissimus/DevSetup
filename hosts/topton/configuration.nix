@@ -74,6 +74,8 @@
     ];
   };
 
+  home-manager.useUserPackages = false;
+
   i18n = {
     defaultLocale = "en_US.UTF-8";
   };
@@ -141,14 +143,6 @@
     };
 
     openssh.enable = true;
-
-    prometheus.exporters = {
-      node = {
-        enable = true;
-        enabledCollectors = [ "systemd" ];
-        port = 9002;
-      };
-    };
 
     sanoid = {
       datasets."tank/immich_enc".useTemplate = [ "backup" ];

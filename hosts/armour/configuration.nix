@@ -68,11 +68,10 @@ in
 
   environment.systemPackages =
     (with pkgs; [
-      #      brave-origin
       git
-      #      godot
       kdePackages.dolphin
       kdePackages.qtsvg
+      nvtop
       prismlauncher
       tor-browser
       vlc
@@ -99,7 +98,7 @@ in
     nvidia = {
       modesetting.enable = true;
       open = false;
-      package = config.boot.kernelPackages.nvidiaPackages.latest;
+      package = config.boot.kernelPackages.nvidiaPackages.production;
     };
   };
 

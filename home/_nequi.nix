@@ -5,7 +5,7 @@
     ./git.nix
     ./kitty.nix
     ./niri.nix
-    ./omp.nix
+    #    ./omp.nix
     ./vscodium.nix
     ./zellij.nix
     ./zsh.nix

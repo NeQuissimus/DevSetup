@@ -5,6 +5,11 @@
   ...
 }:
 let
+  fuzzel_config = pkgs.fetchurl {
+    url = "https://raw.githubusercontent.com/kuripa/oxocarbon-fuzzel/3b529479e8ba67d308af695e4015f5f25e654003/output/oxocarbon-dark.ini";
+    sha256 = "sha256-P5osKUnDyVCSkiNkXQXaiXrMkqiBEqWo8Jr7DKVyrIs=";
+  };
+
   waybar_css = pkgs.fetchurl {
     url = "https://gist.githubusercontent.com/nalakawula/c888bf832277d008cee11cacbe92d0db/raw/76ea3704d9e450d0fc8ba35d2a1449a5458b5c5a/style.css";
     sha256 = "sha256-aDcs460yXHIgRuFfrrLcgLKKPoROwQmvbP9lbMKxinU=";
@@ -48,6 +53,7 @@ let
 in
 {
   home = {
+    file.".config/fuzzel/fuzzel.ini".source = fuzzel_config;
     file.".config/waybar/config".source = waybar_config_patched;
 
     packages = with pkgs; [
@@ -74,7 +80,7 @@ in
           spawn = [ "${pkgs.kitty}/bin/kitty" ];
         };
         "Mod+D" = {
-          spawn = [ "${pkgs.hyprlauncher}/bin/hyprlauncher" ];
+          spawn = [ "${pkgs.fuzzel}/bin/fuzzel" ];
         };
         "Mod+Shift+L" = {
           spawn = [ "${pkgs.swaylock}/bin/swaylock" ];

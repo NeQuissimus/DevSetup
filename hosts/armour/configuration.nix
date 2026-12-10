@@ -34,13 +34,13 @@ in
       modlistFile = ./modlist.txt;
       baseKernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest;
     })
+    ../../nixos/llama-swap.nix
     ../../nixos/logs.nix
     ../../nixos/niri.nix
     ../../nixos/nix.nix
     ../../nixos/security.nix
     ../../nixos/ssh.nix
     ../../nixos/steam.nix
-    ../../nixos/strata.nix
     ../../nixos/time.nix
     ../../nixos/users.nix
     ../../nixos/zsh.nix
@@ -72,12 +72,10 @@ in
       kdePackages.dolphin
       kdePackages.qtsvg
       nvtop
+      omp
       prismlauncher
       tor-browser
       vlc
-    ])
-    ++ (with inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}; [
-      omp
     ])
     ++ [
       awakenedpoetrade

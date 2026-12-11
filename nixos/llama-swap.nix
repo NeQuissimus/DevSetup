@@ -19,7 +19,7 @@ in
 
       models = {
         "qwen4-ista" = {
-          cmd = "${llama-server} --port \${PORT} --no-ui --no-mmproj -hf ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS --spec-type draft-mtp --spec-draft-n-max 3 --ctx-size 32768 --temperature 1.0";
+          cmd = "${llama-server} --port \${PORT} --no-ui --no-mmproj -hf ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS --spec-type draft-mtp --spec-draft-n-max 3 --ctx-size 65536 --temperature 1.0";
         };
       };
 

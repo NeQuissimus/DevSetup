@@ -1,6 +1,7 @@
 { inputs, pkgs, ... }:
 {
   imports = [
+    ./firefox.nix
     ./generic.nix
     ./git.nix
     ./kitty.nix

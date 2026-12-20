@@ -34,10 +34,12 @@ in
       modlistFile = ./modlist.txt;
       baseKernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest;
     })
-    ../../nixos/llama-swap.nix
+    #    ../../nixos/llama-swap.nix
     ../../nixos/logs.nix
+    ../../nixos/networking.nix
     ../../nixos/niri.nix
     ../../nixos/nix.nix
+    ../../nixos/nixos-diet.nix
     ../../nixos/security.nix
     ../../nixos/ssh.nix
     ../../nixos/steam.nix
@@ -78,7 +80,7 @@ in
       vlc
     ])
     ++ [
-      awakenedpoetrade
+      #      awakenedpoetrade
       bambu
     ];
 
@@ -101,8 +103,6 @@ in
   };
 
   networking = {
-    defaultGateway = "10.0.0.2";
-
     firewall.allowedTCPPorts = [
       9002
       12345
@@ -117,24 +117,12 @@ in
     inputs.nix-cachyos-kernel.overlays.default
   ];
 
-  #  programs.thunderbird.enable = true;
-
   security.lockKernelModules = false;
 
-  services = {
-    prometheus.exporters = {
-      node = {
-        enable = true;
-        enabledCollectors = [ "systemd" ];
-        port = 9002;
-      };
-    };
-
-    xserver.videoDrivers = [ "nvidia" ];
-  };
+  services.xserver.videoDrivers = [ "nvidia" ];
 
   system = {
     autoUpgrade.allowReboot = lib.mkForce false;
-    stateVersion = lib.mkForce "26.05";
+    stateVersion = lib.mkForce "26.11";
   };
 }

@@ -16,10 +16,20 @@
 
   security = {
     allowSimultaneousMultithreading = true;
-    apparmor.enable = true;
+
+    apparmor = {
+      enable = true;
+      killUnconfinedConfinables = true;
+    };
+
     sudo = {
       enable = true;
       execWheelOnly = true;
+
+      extraConfig = ''
+        Defaults lecture = never
+      '';
+
       wheelNeedsPassword = true;
     };
   };

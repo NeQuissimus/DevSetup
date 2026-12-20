@@ -7,8 +7,9 @@
 }:
 
 {
+  services.userborn.enable = true;
+
   systemd = {
-    tmpfiles.rules = [ "d /home/nequi 0700 nequi nequi" ];
     user.services.emacs.unitConfig.ConditionGroup = "users";
   };
 
@@ -20,23 +21,6 @@
     };
 
     users = {
-      docker = {
-        group = "docker";
-        isSystemUser = true;
-        subUidRanges = [
-          {
-            startUid = 100000;
-            count = 65536;
-          }
-        ];
-        subGidRanges = [
-          {
-            startGid = 100000;
-            count = 65536;
-          }
-        ];
-      };
-
       nequi = {
         extraGroups =
           [ ]
@@ -44,7 +28,7 @@
           ++ lib.optionals config.security.sudo.enable [ "wheel" ];
         isNormalUser = true;
         createHome = true;
-        hashedPassword = "$6$l9.p7uvza/su4w8p$dFidebmBvqAkUJMugKqkWYSmblJ9xv1X/KgVLKG4ZfiHxeiXiXg4HtvgJIqRQQ25LDF3YbZU2v/umQ8RqLudg.";
+        hashedPassword = "$y$j9T$QvWdq2CbXm3.tgecPS.q70$f5iFnjAhEKcvaJ3wkFSN2uVFY5Cmg4nf5qwQMXz47DA";
         name = "nequi";
         shell = pkgs.zsh;
         uid = 1000;

@@ -11,13 +11,13 @@ let
   };
 
   waybar_css = pkgs.fetchurl {
-    url = "https://gist.githubusercontent.com/nalakawula/c888bf832277d008cee11cacbe92d0db/raw/76ea3704d9e450d0fc8ba35d2a1449a5458b5c5a/style.css";
+    url = "https://gist.githubusercontent.com/NeQuissimus/38d0f478a6316965dec987dc791fa359/raw/97385422d47303d1a58b95ee087c3c00689d675c/style.css";
     sha256 = "sha256-aDcs460yXHIgRuFfrrLcgLKKPoROwQmvbP9lbMKxinU=";
   };
 
   waybar_config = pkgs.fetchurl {
-    url = "https://gist.githubusercontent.com/nalakawula/c888bf832277d008cee11cacbe92d0db/raw/76ea3704d9e450d0fc8ba35d2a1449a5458b5c5a/config.jsonc";
-    sha256 = "sha256-M3K7up9z/ITqeXl+iO6sSVaLljoIKI3fLecRRSec+O4=";
+    url = "https://gist.githubusercontent.com/NeQuissimus/38d0f478a6316965dec987dc791fa359/raw/97385422d47303d1a58b95ee087c3c00689d675c/config.jsonc";
+    sha256 = "sha256-87DtYsJSB77gxcfy9DW6W5dq+FIEkNIrdkT0yhBvyGA=";
   };
 
   waybar_config_patched =

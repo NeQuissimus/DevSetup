@@ -1,16 +1,46 @@
-{ ... }:
+{ pkgs, ... }:
 let
   bm = name: url: { inherit name url; };
-  disabled = { Enabled = false; };
-  disabled_locked = { Enabled = false; Locked = true; };
-  ext_hide = { default_area = "menupanel"; installation_mode = "force_installed"; updates_disabled = false; };
-  ext_show = { default_area = "navbar"; installation_mode = "force_installed"; updates_disabled = false; };
-  perm_none = { Allow = []; BlockNewRequests = true; Locked = true; };
-  perm_none_autoplay = { Allow = []; Locked = true; Default = "block-audio-video"; };
-  pol_isolate = id: matches: { Match = matches; Policies = { Container = { inherit id; }; HttpsOnly = true; }; };
-in {
+  disabled = {
+    Enabled = false;
+  };
+  disabled_locked = {
+    Enabled = false;
+    Locked = true;
+  };
+  ext_hide = {
+    default_area = "menupanel";
+    installation_mode = "force_installed";
+    updates_disabled = false;
+  };
+  ext_show = {
+    default_area = "navbar";
+    installation_mode = "force_installed";
+    updates_disabled = false;
+  };
+  perm_none = {
+    Allow = [ ];
+    BlockNewRequests = true;
+    Locked = true;
+  };
+  perm_none_autoplay = {
+    Allow = [ ];
+    Locked = true;
+    Default = "block-audio-video";
+  };
+  pol_isolate = id: matches: {
+    Match = matches;
+    Policies = {
+      Container = { inherit id; };
+      HttpsOnly = true;
+    };
+  };
+in
+{
   programs.firefox = {
     enable = true;
+
+    package = pkgs.firefox;
 
     policies = {
       AIControls = {
@@ -145,7 +175,10 @@ in {
         VirtualReality = perm_none;
       };
       PictureInPicture = disabled_locked;
-      PopupBlocking = { Allow = []; } // disabled_locked;
+      PopupBlocking = {
+        Allow = [ ];
+      }
+      // disabled_locked;
       PostQuantumKeyAgreementEnabled = true;
       PrivateBrowsingModeAvailability = 1;
       PromptForDownloadLocation = false;
@@ -159,7 +192,13 @@ in {
         ];
         Default = "ecosia";
         PreventInstalls = true;
-        Remove = [ "Bing" "DuckDuckGo" "Google" "Perplexity" "Wikipedia (en)" ];
+        Remove = [
+          "Bing"
+          "DuckDuckGo"
+          "Google"
+          "Perplexity"
+          "Wikipedia (en)"
+        ];
         RemoveAll = true;
       };
       SearchSuggestEnabled = false;

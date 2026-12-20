@@ -109,6 +109,9 @@
         PasswordAuthentication = false;
         PermitEmptyPasswords = false;
         PermitRootLogin = "no";
+        StreamLocalBindUnlink = true;
+        UseDns = false;
+        X11Forwarding = false;
       };
     };
   };

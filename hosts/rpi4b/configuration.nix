@@ -30,8 +30,6 @@ in
   };
 
   networking = {
-    defaultGateway = "10.0.0.2";
-
     firewall.allowedTCPPorts = [ 9002 ];
 
     hostName = "rpi4b";

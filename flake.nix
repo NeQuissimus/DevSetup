@@ -2,31 +2,35 @@
   description = "NeQuissimus NixOS configurations";
 
   nixConfig = {
-    extra-substituters = [
+    trusted-substituters = [
+      "https://cache.nixos.org/"
       "https://cache.nixos-cuda.org"
       "https://nixos-raspberrypi.cachix.org"
     ];
 
-    extra-trusted-public-keys = [
+    trusted-public-keys = [
+      "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
       "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
       "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
     ];
   };
 
   inputs = {
-    home-manager.url = "github:nix-community/home-manager";
+    determinate = { inputs.nixpkgs.follows = "nixpkgs-unstable"; url = "https://flakehub.com/f/DeterminateSystems/determinate/*"; };
+    home-manager = { inputs.nixpkgs.follows = "nixpkgs-unstable"; url = "github:nix-community/home-manager"; };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable-small";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     #nixpkgs-unstable.url = "github:NixOS/nixpkgs?ref=pull/548762/merge";
     nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
-    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+    nix-cachyos-kernel = { inputs.nixpkgs.follows = "nixpkgs-unstable"; url = "github:xddxdd/nix-cachyos-kernel/release"; };
     nixos-rk3588.url = "github:gnull/nixos-rk3588";
-    omp.url = "github:can1357/oh-my-pi";
+    #omp.url = "github:can1357/oh-my-pi";
   };
 
   outputs =
     inputs@{
       self,
+      determinate,
       home-manager,
       nixpkgs,
       nixpkgs-unstable,
@@ -41,8 +45,10 @@
         nixpkgs-unstable.lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
+            "${nixpkgs}/nixos/modules/profiles/minimal.nix"
             ./hosts/${host}/configuration.nix
-            inputs.omp.nixosModules.default
+            determinate.nixosModules.default
+            #inputs.omp.nixosModules.default
             home-manager.nixosModules.home-manager
             (
               { config, ... }:

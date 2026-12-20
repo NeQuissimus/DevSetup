@@ -11,6 +11,11 @@ let
   fn = lib.mkForce lib.kernel.no;
   fy = lib.mkForce lib.kernel.yes;
 
+
+  kcfg = config.boot.kernelPackages.kernel.config;
+  is_disabled = kcfg.isDisabled;
+  is_yes = kcfg.isYes;
+
   generatedConfig = lib.mkIf (modlistFile != null) (
     pkgs.stdenv.mkDerivation {
       name = "minimal-kernel-config";
@@ -190,12 +195,10 @@ in
       "net.ipv6.conf.all.accept_ra" = 0; # Don't accept router advertisements
       "net.ipv6.conf.all.accept_redirects" = 0; # Don't accept redirects
       "net.ipv6.conf.all.accept_source_route" = 0; # Don't accept source routes
-      "net.ipv6.conf.all.secure_redirects" = 0; # No redirects
+      "net.ipv6.conf.all.disable_ipv6" = 1; # Disable IPv6
       "net.ipv6.conf.default.accept_ra" = 0; # Don't accept router advertisements
       "net.ipv6.conf.default.accept_redirects" = 0; # Don't accept redirects
       "net.ipv6.conf.default.accept_source_route" = 0; # Don't accept source routes
-      "net.ipv6.conf.default.secure_redirects" = 0; # No redirects
-      "net.ipv6.all.disable_ipv6" = 1; # Disable IPv6
 
       #      "user.max_user_namespaces" = 0; # Disable user namespaces, breaks Nix 2.0
 
@@ -209,8 +212,11 @@ in
       "vm.mmap_rnd_bits" = 32; # Raise ASLR entropy
       "vm.mmap_rnd_compat_bits" = 16; # Raise ASLR entropy
       "vm.swappiness" = 1; # Minimum swap usage
-      "vm.unprivileged_userfaultfd" = 0; # userfaultfd is used to exploit use-after-free
       "vm.vfs_cache_pressure" = 60; # Less reclaim pressure
+    } // lib.optionalAttrs (is_yes "USERFAULTFD") {
+      "vm.unprivileged_userfaultfd" = 0; # userfaultfd is used to exploit use-after-free
+    } // lib.optionalAttrs (is_disabled "COREDUMP") {
+      "kernel.core_pattern" = lib.mkForce null;
     };
 
     kernelModules = lib.mkDefault modlist;
@@ -372,4 +378,6 @@ in
     lockKernelModules = lib.mkDefault true;
     protectKernelImage = true;
   };
+
+  systemd.coredump.enable = false;
 }

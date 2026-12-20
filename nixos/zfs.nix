@@ -27,7 +27,8 @@
       };
 
       autoSnapshot = {
-        enable = false;
+        enable = true;
+        monthly = 1;
         flags = "-k -p --utc";
       };
 

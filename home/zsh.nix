@@ -78,6 +78,17 @@ in
           fi
         }
 
+        function update_flake() {
+          declare -r SHA="$(${pkgs.curl}/bin/curl -sSL 'https://channels.nixos.org/nixos-unstable/git-revision')"
+          cd "${config.home.homeDirectory}/src/DevSetup" && \
+          nix flake lock --override-input nixpkgs-unstable "github:NixOS/nixpkgs/''${SHA}"
+        };
+
+        function update_system() {
+          cd "${config.home.homeDirectory}/src/DevSetup" && \
+          sudo nixos-rebuild boot --flake ".#armour"
+        }
+
         unsetopt correct_all
 
         ${pkgs.fastfetch}/bin/fastfetch

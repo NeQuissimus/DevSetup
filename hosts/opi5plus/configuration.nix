@@ -38,6 +38,11 @@ in
   };
 
   networking = {
+    gateway = {
+      inherit interface;
+      ip = "10.0.0.2";
+    };
+
     hostName = "opi5plus";
 
     interfaces."${interface}" = {

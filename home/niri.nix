@@ -27,17 +27,16 @@ let
         src = waybar_config;
       }
       ''
-        cp $src config.jsonc
-        chmod +w config.jsonc   # store paths are read-only, so work on a copy
-        perl -CSD -i -pe 's/\x{E732}/\x{F313}/g' config.jsonc
+      cp $src config.jsonc
+      chmod +w config.jsonc   # store paths are read-only, so work on a copy
+      perl -CSD -i -pe 's/\x{E732}/\x{F313}/g' config.jsonc
+      perl -CSD -i -pe 's{"on-click"\s*:\s*"swaylock -c 000000"}{"on-click": "${pkgs.swayidle}/bin/swayidle -w timeout 0 \x27${pkgs.swaylock}/bin/swaylock -f -c 000000\x27 timeout 30 \x27${pkgs.niri}/bin/niri msg action power-off-monitors\x27 resume \x27${pkgs.niri}/bin/niri msg action power-on-monitors\x27"}g' config.jsonc
 
-        # Verification: fail the build unless patched properly.
-        # Reads all input, exits nonzero if no snowflake found.
-        perl -CSD -0777 -ne 'exit((/\x{F313}/g) ? 0 : 1)' config.jsonc
-        # And the inverse: must NOT contain the Arch glyph anymore.
-        perl -CSD -0777 -ne 'exit((/\x{E732}/g) ? 1 : 0)' config.jsonc    
+      # Verification: fail the build unless patched properly.
+      perl -CSD -0777 -ne 'exit((/\x{F313}/g) ? 0 : 1)' config.jsonc
+      perl -CSD -0777 -ne 'exit((/\x{E732}/g) ? 1 : 0)' config.jsonc
 
-        cp config.jsonc $out
+      cp config.jsonc $out
       '';
 
   colours = {
@@ -83,8 +82,8 @@ in
           spawn = [ "${pkgs.fuzzel}/bin/fuzzel" ];
         };
         "Mod+Shift+L" = {
-          spawn = [ "${pkgs.swaylock}/bin/swaylock" ];
-        };
+  spawn-sh = "${pkgs.swayidle}/bin/swayidle -w timeout 1 '${pkgs.swaylock}/bin/swaylock -f -c 000000' timeout 31 '${pkgs.niri}/bin/niri msg action power-off-monitors' resume '${pkgs.niri}/bin/niri msg action power-on-monitors'";
+};
         "Mod+Left" = {
           focus-column-left = { };
         };

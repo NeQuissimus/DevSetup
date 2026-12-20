@@ -38,9 +38,9 @@ in
   };
 
   networking = {
-    gateway = {
+    defaultGateway = {
       inherit interface;
-      ip = "10.0.0.2";
+      address = "10.0.0.2";
     };
 
     hostName = "opi5plus";

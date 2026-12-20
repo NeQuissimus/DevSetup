@@ -86,7 +86,7 @@ in
 
         function update_system() {
           cd "${config.home.homeDirectory}/src/DevSetup" && \
-          sudo nixos-rebuild boot --flake ".#armour"
+          sudo nixos-rebuild boot --flake ".''${HOSTNAME}"
         }
 
         unsetopt correct_all

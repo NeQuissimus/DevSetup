@@ -9,6 +9,8 @@ let
   base = ../.;
 in
 {
+  boot.loader.systemd-boot.bootCounting.enable = config.boot.loader.systemd-boot.enable;
+
   nix = {
     channel.enable = false;
     daemonCPUSchedPolicy = lib.mkDefault "batch";

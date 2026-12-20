@@ -11,7 +11,9 @@ let
 in
 {
   imports = [
+    ../../nixos/networking.nix
     ../../nixos/nix.nix
+    ../../nixos/nixos-diet.nix
     ../../nixos/pihole.nix
     ../../nixos/security.nix
     ../../nixos/ssh.nix

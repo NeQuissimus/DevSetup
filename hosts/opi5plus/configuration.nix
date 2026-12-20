@@ -12,7 +12,6 @@ in
 {
   imports = [
     ../../nixos/logs.nix
-    ../../nixos/networking.nix
     ../../nixos/nix.nix
     ../../nixos/nixos-diet.nix
     ../../nixos/pihole.nix

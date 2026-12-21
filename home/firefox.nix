@@ -62,6 +62,7 @@ in
         AllowRestore = false;
       };
       ClearOnShutdown = {
+        BrowsingHistoryAndDownloads = false;
         Cache = true;
         CookiesAndStorage = false;
         FormData = true;
@@ -175,6 +176,12 @@ in
         VirtualReality = perm_none;
       };
       PictureInPicture = disabled_locked;
+      Preferences = {
+        "browser.urlbar.suggest.bookmark" = {
+          Value = true;
+          Status = "locked";
+        };
+      };
       PopupBlocking = {
         Allow = [ ];
       }

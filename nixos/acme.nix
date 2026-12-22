@@ -11,8 +11,12 @@
   age.identityPaths = [ "/var/lib/agenix/recovery-pq.identity" ];
 
   systemd.services = lib.mapAttrs' (
-    cert: _: lib.nameValuePair "acme-order-renew-${cert}" {
-      after = [ "agenix-install-secrets.service" "agenix-chown.service" ];
+    cert: _:
+    lib.nameValuePair "acme-order-renew-${cert}" {
+      after = [
+        "agenix-install-secrets.service"
+        "agenix-chown.service"
+      ];
       requires = [ "agenix-install-secrets.service" ];
     }
   ) config.security.acme.certs;
@@ -25,10 +29,7 @@
       dnsResolver = "1.1.1.1:53";
       environmentFile = config.age.secrets.godaddy.path;
     }
-    // lib.optionalAttrs (config.networking.hostName == "rpi4b") {
-      dnsPropagationCheck = true;
-    }
-    // lib.optionalAttrs (config.networking.hostName != "rpi4b") {
+    // {
       dnsAuthoritativePropagationCheck = false;
       dnsRecursivePropagationCheck = true;
     };

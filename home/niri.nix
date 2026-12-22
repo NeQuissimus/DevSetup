@@ -35,7 +35,7 @@ in
 
   programs = {
     swaylock.enable = true;
-  
+
     waybar = {
       enable = true;
       style = ./waybar/style.css;
@@ -56,8 +56,14 @@ in
     systemdTargets = [ "niri.service" ];
 
     timeouts = [
-      { timeout = 120; command = "${pkgs.swaylock}/bin/swaylock -fF -c 111111"; }
-      { timeout = 600; command = "${pkgs.niri}/bin/niri msg action power-off-monitors"; }
+      {
+        timeout = 120;
+        command = "${pkgs.swaylock}/bin/swaylock -fF -c 111111";
+      }
+      {
+        timeout = 600;
+        command = "${pkgs.niri}/bin/niri msg action power-off-monitors";
+      }
     ];
   };
 
@@ -107,9 +113,9 @@ in
         "skip-at-startup" = { };
       };
 
-      input = { 
-        focus-follows-mouse = {};
-      }; 
+      input = {
+        focus-follows-mouse = { };
+      };
 
       layout = {
         background-color = colours.light;

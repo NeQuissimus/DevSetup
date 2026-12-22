@@ -10,10 +10,9 @@ let
 in
 {
   # The Raspberry Pi uses u-boot and its nixpkgs lacks bootCounting.
-  boot.loader.systemd-boot =
-    lib.optionalAttrs (config.networking.hostName != "rpi4b") {
-      bootCounting.enable = config.boot.loader.systemd-boot.enable;
-    };
+  boot.loader.systemd-boot = lib.optionalAttrs (config.networking.hostName != "rpi4b") {
+    bootCounting.enable = config.boot.loader.systemd-boot.enable;
+  };
 
   nix = {
     channel.enable = false;
@@ -47,12 +46,12 @@ in
         "root"
         "@wheel"
       ];
-#      auto-allocate-uids = true;
+      #      auto-allocate-uids = true;
       auto-optimise-store = true;
       builders-use-substitutes = true;
       connect-timeout = 5;
       cores = 4;
-      
+
       experimental-features = [
         "auto-allocate-uids"
         "blake3-hashes"
@@ -83,7 +82,10 @@ in
         "https://cache.nixos.org/"
       ];
 
-      trusted-users = [ "root" "@wheel" ];
+      trusted-users = [
+        "root"
+        "@wheel"
+      ];
     };
   };
 

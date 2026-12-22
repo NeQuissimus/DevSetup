@@ -12,7 +12,9 @@ let
   unstableLego = inputs.nixpkgs-unstable.legacyPackages.aarch64-linux.lego;
 in
 {
+  disabledModules = [ "security/acme" ];
   imports = [
+    "${inputs.nixpkgs-unstable}/nixos/modules/security/acme/default.nix"
     ../../nixos/nix.nix
     ../../nixos/nixos-diet.nix
     ../../nixos/pihole.nix
@@ -29,11 +31,6 @@ in
   nixpkgs.overlays = [
     (_: _: { lego = unstableLego; })
   ];
-
-  security.acme.certs."rpi4b.nequissimus.com" = {
-    extraLegoRunFlags = [ "--dns.propagation.disable-ans" ];
-    extraLegoRenewFlags = [ "--dns.propagation.disable-ans" ];
-  };
 
   documentation.nixos.enable = false;
 

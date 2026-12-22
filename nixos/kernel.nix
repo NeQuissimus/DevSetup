@@ -11,7 +11,6 @@ let
   fn = lib.mkForce lib.kernel.no;
   fy = lib.mkForce lib.kernel.yes;
 
-
   kcfg = config.boot.kernelPackages.kernel.config;
   is_disabled = kcfg.isDisabled;
   is_yes = kcfg.isYes;
@@ -213,9 +212,11 @@ in
       "vm.mmap_rnd_compat_bits" = 16; # Raise ASLR entropy
       "vm.swappiness" = 1; # Minimum swap usage
       "vm.vfs_cache_pressure" = 60; # Less reclaim pressure
-    } // lib.optionalAttrs (is_yes "USERFAULTFD") {
+    }
+    // lib.optionalAttrs (is_yes "USERFAULTFD") {
       "vm.unprivileged_userfaultfd" = 0; # userfaultfd is used to exploit use-after-free
-    } // lib.optionalAttrs (is_disabled "COREDUMP") {
+    }
+    // lib.optionalAttrs (is_disabled "COREDUMP") {
       "kernel.core_pattern" = lib.mkForce null;
     };
 

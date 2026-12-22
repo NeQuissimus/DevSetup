@@ -91,7 +91,10 @@ in
     firewall = {
       allowPing = true;
 
-      allowedTCPPorts = [ 443 9002 ];
+      allowedTCPPorts = [
+        443
+        9002
+      ];
 
       allowedUDPPorts = [ ];
 

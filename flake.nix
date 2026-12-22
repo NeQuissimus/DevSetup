@@ -22,13 +22,22 @@
       url = "github:ryantm/agenix";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
-    determinate = { inputs.nixpkgs.follows = "nixpkgs-unstable"; url = "https://flakehub.com/f/DeterminateSystems/determinate/*"; };
-    home-manager = { inputs.nixpkgs.follows = "nixpkgs-unstable"; url = "github:nix-community/home-manager"; };
+    determinate = {
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
+    };
+    home-manager = {
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      url = "github:nix-community/home-manager";
+    };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     #nixpkgs-unstable.url = "github:NixOS/nixpkgs?ref=pull/548762/merge";
     nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
-    nix-cachyos-kernel = { inputs.nixpkgs.follows = "nixpkgs-unstable"; url = "github:xddxdd/nix-cachyos-kernel/release"; };
+    nix-cachyos-kernel = {
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      url = "github:xddxdd/nix-cachyos-kernel/release";
+    };
     nixos-rk3588.url = "github:gnull/nixos-rk3588";
     #omp.url = "github:can1357/oh-my-pi";
   };

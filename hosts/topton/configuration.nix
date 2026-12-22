@@ -6,10 +6,16 @@
   ...
 }:
 
+let
+  jellyfin_domain = "jellyfin.nequissimus.com";
+  immich_domain = "immich.nequissimus.com";
+  ha_domain = "ha.nequissimus.com";
+in
 {
   imports = [
     ./hardware.nix
 
+    ../../nixos/acme.nix
     ../../nixos/logs.nix
     ../../nixos/nix.nix
     ../../nixos/nixos-diet.nix
@@ -85,7 +91,7 @@
     firewall = {
       allowPing = true;
 
-      allowedTCPPorts = [ 9002 ];
+      allowedTCPPorts = [ 443 9002 ];
 
       allowedUDPPorts = [ ];
 
@@ -116,17 +122,71 @@
 
   programs.htop.enable = true;
 
+  security.acme.certs.${jellyfin_domain} = {
+    domain = jellyfin_domain;
+    extraDomainNames = [ immich_domain ];
+    group = "nginx";
+  };
+  security.acme.certs.${ha_domain} = {
+    domain = ha_domain;
+    group = "nginx";
+    extraLegoRunFlags = [ "--dns.propagation.wait=60s" ];
+    extraLegoRenewFlags = [ "--dns.propagation.wait=60s" ];
+  };
+
   services = {
     immich = {
       enable = true;
-      host = "0.0.0.0";
+      host = "127.0.0.1";
       mediaLocation = "/mnt/immich";
-      openFirewall = true;
+      openFirewall = false;
     };
 
     jellyfin = {
       enable = true;
-      openFirewall = true;
+      openFirewall = false;
+    };
+
+    nginx = {
+      enable = true;
+      virtualHosts = {
+        ${jellyfin_domain} = {
+          useACMEHost = jellyfin_domain;
+          onlySSL = true;
+          locations."/" = {
+            proxyPass = "http://127.0.0.1:8096";
+            proxyWebsockets = true;
+            recommendedProxySettings = true;
+            extraConfig = ''
+              client_max_body_size 50000M;
+            '';
+          };
+        };
+        ${immich_domain} = {
+          useACMEHost = jellyfin_domain;
+          onlySSL = true;
+          locations."/" = {
+            proxyPass = "http://127.0.0.1:2283";
+            proxyWebsockets = true;
+            recommendedProxySettings = true;
+            extraConfig = ''
+              client_max_body_size 50000M;
+              proxy_request_buffering off;
+              proxy_read_timeout 600s;
+              proxy_send_timeout 600s;
+            '';
+          };
+        };
+        ${ha_domain} = {
+          useACMEHost = ha_domain;
+          onlySSL = true;
+          locations."/" = {
+            proxyPass = "http://10.0.0.55:8123";
+            proxyWebsockets = true;
+            recommendedProxySettings = true;
+          };
+        };
+      };
     };
 
     logrotate.checkConfig = false;

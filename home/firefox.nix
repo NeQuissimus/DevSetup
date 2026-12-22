@@ -150,11 +150,11 @@ in
       };
       ManagedBookmarks = [
         (bm "1Password" "https://my.1password.com/app")
-        (bm "DNS 53" "https://10.0.0.53/")
-        (bm "DNS 54" "https://10.0.0.54/")
-        (bm "Home Assistant" "http://10.0.0.55:8123/dashboard-dashboard/0")
-        (bm "Immich" "http://10.102.0.37:2283/photos")
-        (bm "Jellyfin" "http://10.102.0.37:8096/web/#/home")
+        (bm "DNS 53" "https://rpi4b.nequissimus.com/")
+        (bm "DNS 54" "https://opi5plus.nequissimus.com/")
+        (bm "Home Assistant" "https://ha.nequissimus.com/dashboard-dashboard/0")
+        (bm "Immich" "https://immich.nequissimus.com/photos")
+        (bm "Jellyfin" "https://jellyfin.nequissimus.com/web/#/home")
         (bm "Proton" "https://account.proton.me/apps")
         (bm "Supercars" "https://www.supercars.com/superview")
         (bm "Twitch" "https://www.twitch.tv/")

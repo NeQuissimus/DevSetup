@@ -3,11 +3,13 @@
   pkgs,
   lib,
   ipv4Address,
+  inputs,
   ...
 }:
 
 let
   interface = "end0";
+  unstableLego = inputs.nixpkgs-unstable.legacyPackages.aarch64-linux.lego;
 in
 {
   imports = [
@@ -24,6 +26,15 @@ in
 
   console.keyMap = "us";
 
+  nixpkgs.overlays = [
+    (_: _: { lego = unstableLego; })
+  ];
+
+  security.acme.certs."rpi4b.nequissimus.com" = {
+    extraLegoRunFlags = [ "--dns.propagation.disable-ans" ];
+    extraLegoRenewFlags = [ "--dns.propagation.disable-ans" ];
+  };
+
   documentation.nixos.enable = false;
 
   i18n = {
@@ -31,6 +42,11 @@ in
   };
 
   networking = {
+    defaultGateway = {
+      inherit interface;
+      address = "10.0.0.2";
+    };
+
     firewall.allowedTCPPorts = [ 9002 ];
 
     hostName = "rpi4b";

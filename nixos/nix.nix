@@ -9,7 +9,11 @@ let
   base = ../.;
 in
 {
-  boot.loader.systemd-boot.bootCounting.enable = config.boot.loader.systemd-boot.enable;
+  # The Raspberry Pi uses u-boot and its nixpkgs lacks bootCounting.
+  boot.loader.systemd-boot =
+    lib.optionalAttrs (config.networking.hostName != "rpi4b") {
+      bootCounting.enable = config.boot.loader.systemd-boot.enable;
+    };
 
   nix = {
     channel.enable = false;

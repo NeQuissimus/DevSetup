@@ -4,6 +4,8 @@
   ...
 }:
 let
+  service_domain = "${config.networking.hostName}.nequissimus.com";
+
   allowed_domains = [
     "*.amazonaws.com" # AWS
     "api-us.roborock.com" # Roborock
@@ -101,8 +103,19 @@ let
   ];
 in
 {
+  imports = [ ./acme.nix ];
+
   environment.etc."dns-allowlist.txt".text = builtins.concatStringsSep "\n" allowed_domains;
   environment.etc."dns-blocklist.txt".text = builtins.concatStringsSep "\n" blocked_domains;
+
+  security.acme.certs.${service_domain} = {
+    domain = service_domain;
+    group = "nginx";
+    extraLegoRunFlags = [ "--dns.propagation.wait=60s" ];
+    extraLegoRenewFlags = [ "--dns.propagation.wait=60s" ];
+  };
+
+  networking.firewall.allowedTCPPorts = [ 443 ];
 
   services = {
     pihole-ftl = {
@@ -124,9 +137,11 @@ in
       ];
 
       openFirewallDNS = true;
-      openFirewallWebserver = true;
+      openFirewallWebserver = false;
 
       settings = {
+        webserver.acl = "+127.0.0.1";
+
         dns = {
           blockTTL = 3600; # Seconds
 
@@ -136,6 +151,14 @@ in
           };
 
           domain.name = "nequissimus.com";
+
+          hosts = [
+            "10.0.0.54 opi5plus.nequissimus.com"
+            "10.0.0.53 rpi4b.nequissimus.com"
+            "10.102.0.37 jellyfin.nequissimus.com"
+            "10.102.0.37 immich.nequissimus.com"
+            "10.102.0.37 ha.nequissimus.com"
+          ];
 
           upstreams = [
             "94.140.14.14" # AdGuard Primary
@@ -147,11 +170,21 @@ in
 
     pihole-web = {
       enable = true;
-      hostName = "${config.networking.hostName}.nequissimus.com";
-      ports = [
-        "80r"
-        "443s"
-      ];
+      hostName = service_domain;
+      ports = [ "127.0.0.1:8080" ];
+    };
+
+    nginx = {
+      enable = true;
+      virtualHosts.${service_domain} = {
+        useACMEHost = service_domain;
+        onlySSL = true;
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:8080";
+          proxyWebsockets = true;
+          recommendedProxySettings = true;
+        };
+      };
     };
   };
 }

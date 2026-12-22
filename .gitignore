@@ -2,6 +2,7 @@ hosts.nix
 
 *-wifi.nix
 *-secrets.nix
+secrets/godaddy
 .DS_Store
 result
 _config/awesome/theme/README

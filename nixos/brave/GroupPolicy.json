@@ -35,11 +35,11 @@
         },
         {
           "name": "DNS 53",
-          "url": "https://10.0.0.53/"
+          "url": "https://rpi4b.nequissimus.com/"
         },
         {
           "name": "DNS 54",
-          "url": "https://10.0.0.54/"
+          "url": "https://opi5plus.nequissimus.com/"
         },
         {
           "name": "F1TV",
@@ -51,15 +51,15 @@
         },
         {
           "name": "Home Assistant",
-          "url": "http://10.0.0.55:8123/dashboard-dashboard/0"
+          "url": "https://ha.nequissimus.com/dashboard-dashboard/0"
         },
         {
           "name": "Immich",
-          "url": "http://10.102.0.37:2283/photos"
+          "url": "https://immich.nequissimus.com/photos"
         },
         {
           "name": "Jellyfin",
-          "url": "http://10.102.0.37:8096/web/#/home"
+          "url": "https://jellyfin.nequissimus.com/web/#/home"
         },
         {
           "name": "Proton",

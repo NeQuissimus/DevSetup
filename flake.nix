@@ -18,6 +18,10 @@
   };
 
   inputs = {
+    agenix = {
+      url = "github:ryantm/agenix";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
     determinate = { inputs.nixpkgs.follows = "nixpkgs-unstable"; url = "https://flakehub.com/f/DeterminateSystems/determinate/*"; };
     home-manager = { inputs.nixpkgs.follows = "nixpkgs-unstable"; url = "github:nix-community/home-manager"; };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -32,6 +36,7 @@
   outputs =
     inputs@{
       self,
+      agenix,
       determinate,
       home-manager,
       nixpkgs,
@@ -50,6 +55,7 @@
             "${nixpkgs}/nixos/modules/profiles/minimal.nix"
             ./hosts/${host}/configuration.nix
             determinate.nixosModules.default
+            agenix.nixosModules.default
             #inputs.omp.nixosModules.default
             home-manager.nixosModules.home-manager
             (
@@ -67,14 +73,13 @@
     {
       nixosConfigurations = {
         armour = mkNixosSystem "armour" "10.0.10.2";
-        #c220 = mkNixosSystem "c220";
-        #supermicro = mkNixosSystem "supermicro";
         topton = mkNixosSystem "topton" "10.102.0.37";
 
         rpi4b = nixos-raspberrypi.lib.nixosSystem {
           system = "aarch64-linux";
           specialArgs = {
             ipv4Address = "10.0.0.53";
+            inherit inputs;
           };
           modules = [
             (
@@ -86,6 +91,7 @@
                 ];
               }
             )
+            agenix.nixosModules.default
             ./hosts/rpi4b/configuration.nix
           ];
         };
@@ -104,6 +110,7 @@
               nixos-rk3588.nixosModules.boards.orangepi5plus.core
               nixos-rk3588.nixosModules.boards.orangepi5plus.sd-image
 
+              agenix.nixosModules.default
               ./hosts/opi5plus/configuration.nix
             ];
           }

@@ -2,6 +2,17 @@
 let
   email = "nequissimus@protonmail.com";
   name = "Tim Steinbach";
+  gitSshSigner = pkgs.writeShellScript "git-ssh-signer" ''
+    unset SSH_AUTH_SOCK
+    export SSH_ASKPASS_REQUIRE=never
+    export SSH_ASKPASS=
+
+    if (exec 3<>/dev/tty) 2>/dev/null; then
+      exec ${pkgs.openssh}/bin/ssh-keygen "$@" < /dev/tty 2> /dev/tty
+    else
+      exec ${pkgs.openssh}/bin/ssh-keygen "$@"
+    fi
+  '';
 in
 {
   programs.git = {
@@ -116,6 +127,7 @@ in
       allowedSigners = "${email} namespaces=\"git\" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIEubpT+1r7+w5YHMriOywiX2wIr4s5MJw1rlc3e3EAQQAAAABHNzaDo=";
       format = "ssh";
       key = "~/.ssh/id_ed25519_sk.pub";
+      signer = "${gitSshSigner}";
       signByDefault = true;
     };
   };

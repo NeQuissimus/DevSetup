@@ -171,6 +171,7 @@
     services = {
       gcs-backup = {
         description = "GCS Backup - Sync EncFS images to Google Cloud Storage";
+        wants = [ "network-online.target" ];
         after = [ "network-online.target" ];
 
         serviceConfig = {

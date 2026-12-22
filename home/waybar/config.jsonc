@@ -1,0 +1,128 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 30,
+  "spacing": 1,
+  "margin": 0,
+  "modules-left": [
+    "group/hardware",
+    "niri/window"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "wireplumber#sink",
+    "network",
+    "group/session",
+    "tray"
+  ],
+  "niri/window": {
+    "format": "<span color='#FFD700'>  {title}</span>"
+  },
+  "custom/hardware-wrap": {
+    "format": "",
+    "tooltip-format": "Resource Usage"
+  },
+  "custom/text-cpu": {
+    "format": "C\nP\nU"
+  },
+  "custom/text-gpu": {
+    "format": "G\nP\nU"
+  },
+  "custom/text-ssd": {
+    "format": "S\nS\nD"
+  },
+  "group/hardware": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/hardware-wrap",
+      "custom/text-cpu",
+      "cpu",
+      "memory",
+      "custom/text-gpu",
+      "custom/gpu",
+      "custom/gpu-memory",
+      "custom/text-ssd",
+      "disk"
+    ]
+  },
+  "custom/session-wrap": {
+    "format": "<span color='#63a4ff'>  </span>"
+  },
+  "group/session": {
+    "orientation": "horizontal",
+    "drawer": {
+      "transition-duration": 500,
+      "transition-left-to-right": true
+    },
+    "modules": [
+      "custom/session-wrap",
+      "custom/lock",
+      "custom/reboot",
+      "custom/power"
+    ]
+  },
+  "custom/lock": {
+    "format": "<span color='#00FFFF'>  </span>",
+    "on-click": "swaylock -c 000000"
+  },
+  "custom/reboot": {
+    "format": "<span color='#FFD700'>  </span>",
+    "on-click": "systemctl reboot"
+  },
+  "custom/power": {
+    "format": "<span color='#FF4040'>  </span>",
+    "on-click": "systemctl poweroff"
+  },
+  "clock": {
+    "format": "󰥔 {:%H:%M 󰃮 %B %d, %Y}"
+  },
+  "cpu": {
+    "format": " {usage}%",
+    "interval": 5
+  },
+  "memory": {
+    "format": " {}%",
+    "interval": 5
+  },
+  "custom/gpu": {
+    "exec": " nvidia-smi -i 0 -q -d UTILIZATION | grep 'GPU Utilization Samples' -A 5 | grep 'Avg' | awk -F ':' '{print $2}' | xargs",
+    "format": " {}",
+    "interval": 5
+  },
+  "custom/gpu-memory": {
+    "exec": " nvidia-smi -i 0 -q -d UTILIZATION | grep 'Memory Utilization Samples' -A 5 | grep 'Avg' | awk -F ':' '{print $2}' | xargs",
+    "format": " {}",
+    "interval": 5
+  },
+  "network": {
+    "format-wifi": "󰖩 {essid} ({signalStrength}%)",
+    "format-ethernet": "󰈀 {ifname}",
+    "format-linked": "󰈀 {ifname} (No IP)",
+    "format-disconnected": "󰖪 Disconnected",
+    "format-alt": "{ifname}: {ipaddr}/{cidr}",
+    "tooltip-format": "{ifname}: {ipaddr}"
+  },
+  "wireplumber#sink": {
+    "format": "{icon} {volume}%",
+    "format-muted": "",
+    "format-icons": [
+      "",
+      "",
+      ""
+    ],
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_SINK@ 1%-",
+    "on-scroll-up": "wpctl set-volume @DEFAULT_SINK@ 1%+"
+  },
+  "disk": {
+    "interval": 30,
+    "format": "󰋊 {percentage_used}%",
+    "paths": [ "/" ]
+  },
+  "tray": {
+    "icon-size": 16,
+    "spacing": 5
+  }
+}

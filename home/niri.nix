@@ -10,34 +10,6 @@ let
     sha256 = "sha256-P5osKUnDyVCSkiNkXQXaiXrMkqiBEqWo8Jr7DKVyrIs=";
   };
 
-  waybar_css = pkgs.fetchurl {
-    url = "https://gist.githubusercontent.com/NeQuissimus/38d0f478a6316965dec987dc791fa359/raw/97385422d47303d1a58b95ee087c3c00689d675c/style.css";
-    sha256 = "sha256-aDcs460yXHIgRuFfrrLcgLKKPoROwQmvbP9lbMKxinU=";
-  };
-
-  waybar_config = pkgs.fetchurl {
-    url = "https://gist.githubusercontent.com/NeQuissimus/38d0f478a6316965dec987dc791fa359/raw/97385422d47303d1a58b95ee087c3c00689d675c/config.jsonc";
-    sha256 = "sha256-87DtYsJSB77gxcfy9DW6W5dq+FIEkNIrdkT0yhBvyGA=";
-  };
-
-  waybar_config_patched =
-    pkgs.runCommand "waybar-config-patched.jsonc"
-      {
-        nativeBuildInputs = [ pkgs.perl ];
-        src = waybar_config;
-      }
-      ''
-      cp $src config.jsonc
-      chmod +w config.jsonc   # store paths are read-only, so work on a copy
-      perl -CSD -i -pe 's/\x{E732}/\x{F313}/g' config.jsonc
-
-      # Verification: fail the build unless patched properly.
-      perl -CSD -0777 -ne 'exit((/\x{F313}/g) ? 0 : 1)' config.jsonc
-      perl -CSD -0777 -ne 'exit((/\x{E732}/g) ? 1 : 0)' config.jsonc
-
-      cp config.jsonc $out
-      '';
-
   colours = {
     dark = "#404041";
     accent = "#e6c17a";
@@ -52,7 +24,7 @@ in
 {
   home = {
     file.".config/fuzzel/fuzzel.ini".source = fuzzel_config;
-    file.".config/waybar/config".source = waybar_config_patched;
+    file.".config/waybar/config".source = ./waybar/config.jsonc;
 
     packages = with pkgs; [
       oreo-cursors-plus
@@ -66,7 +38,7 @@ in
   
     waybar = {
       enable = true;
-      style = waybar_css;
+      style = ./waybar/style.css;
     };
   };
 
@@ -134,6 +106,10 @@ in
       hotkey-overlay = {
         "skip-at-startup" = { };
       };
+
+      input = { 
+        focus-follows-mouse = {};
+      }; 
 
       layout = {
         background-color = colours.light;

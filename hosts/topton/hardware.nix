@@ -29,7 +29,8 @@
           description = "Rollback root filesystem to a pristine state on boot";
 
           wantedBy = [ "initrd.target" ];
-          after = [ "zfs-import-tank.service" ];
+          requires = [ "zfs-import-system-pool.service" ];
+          after = [ "zfs-import-system-pool.service" ];
           before = [ "sysroot.mount" ];
 
           path = [ config.boot.zfs.package ];

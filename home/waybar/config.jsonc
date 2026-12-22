@@ -92,7 +92,7 @@
     "interval": 5
   },
   "custom/gpu-memory": {
-    "exec": " nvidia-smi -i 0 -q -d UTILIZATION | grep 'Memory Utilization Samples' -A 5 | grep 'Avg' | awk -F ':' '{print $2}' | xargs",
+    "exec": "nvidia-smi -i 0 --query-gpu=memory.used,memory.total --format=csv,noheader,nounits | awk -F', ' '{printf \"%.0f%%\", 100 * $1 / $2}'",
     "format": " {}",
     "interval": 5
   },

@@ -155,6 +155,18 @@
 
   system.stateVersion = "24.11";
 
+  users = {
+    users = {
+      jellyfin.uid = 996;
+      immich.uid = 997;
+    };
+
+    groups = {
+      jellyfin.gid = 996;
+      immich.gid = 997;
+    };
+  };
+
   systemd = {
     services = {
       gcs-backup = {

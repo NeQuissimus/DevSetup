@@ -53,6 +53,7 @@
 @define-color power-profiles-daemon-power-saver-color @green;
 @define-color gpu-color @lime;
 @define-color gpu-memory-color @orange;
+@define-color mouse-battery-color @red;
 
 * {
     /* Base styling for all modules */
@@ -87,6 +88,7 @@ window#waybar {
 #idle_inhibitor,
 #custom-gpu,
 #custom-gpu-memory,
+#custom-mouse-battery,
 #tray {
     padding: 0 10px;
     margin: 0 2px;
@@ -157,6 +159,11 @@ window#waybar {
 #custom-gpu-memory {
     color: @gpu-memory-color;
     border-bottom-color: @gpu-memory-color;
+}
+
+#custom-mouse-battery {
+    color: @mouse-battery-color;
+    border-bottom-color: @mouse-battery-color;
 }
 
 #temperature {
@@ -277,6 +284,7 @@ window#waybar {
     border-bottom-color: @red;
 }
 
+#custom-text-bat,
 #custom-text-cpu,
 #custom-text-gpu,
 #custom-text-ssd {

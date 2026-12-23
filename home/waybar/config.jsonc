@@ -33,6 +33,14 @@
   "custom/text-ssd": {
     "format": "S\nS\nD"
   },
+  "custom/text-bat": {
+    "format": "B\nA\nT"
+  },
+  "custom/mouse-battery": {
+    "exec": "solaar show 2>/dev/null | sed -n 's/.*Battery: \\([0-9]\\+\\)%.*/\\1/p' | head -1",
+    "interval": 60,
+    "format": "󰍽 {}%"
+  },
   "group/hardware": {
     "orientation": "horizontal",
     "modules": [
@@ -44,7 +52,9 @@
       "custom/gpu",
       "custom/gpu-memory",
       "custom/text-ssd",
-      "disk"
+      "disk",
+      "custom/text-bat",
+      "custom/mouse-battery"
     ]
   },
   "custom/session-wrap": {

@@ -3,4 +3,5 @@ let
 in
 {
   "godaddy.age".publicKeys = [ recovery_pq ];
+  "gocryptfs.age".publicKeys = [ recovery_pq ];
 }

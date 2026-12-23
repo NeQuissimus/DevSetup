@@ -26,6 +26,13 @@ in
     ../../nixos/zsh.nix
   ];
 
+  age.secrets.gocryptfs = {
+    file = ../../secrets/gocryptfs.age;
+    owner = "root";
+    group = "root";
+    mode = "0400";
+  };
+
   boot = {
     kernelModules = [
       "coretemp"
@@ -55,7 +62,6 @@ in
       '';
 
       "machine-id".source = "/nix/persist/etc/machine-id";
-      "gocryptfs".source = "/nix/persist/etc/gocryptfs";
 
       "ssh/ssh_host_rsa_key".source = "/nix/persist/etc/ssh/ssh_host_rsa_key";
       "ssh/ssh_host_rsa_key.pub".source = "/nix/persist/etc/ssh/ssh_host_rsa_key.pub";
@@ -93,7 +99,6 @@ in
 
       allowedTCPPorts = [
         443
-        9002
       ];
 
       allowedUDPPorts = [ ];
@@ -251,7 +256,12 @@ in
       };
 
       immich_enc = {
-        after = [ "tank-immich_enc.mount" ];
+        after = [
+          "tank-immich_enc.mount"
+          "agenix-install-secrets.service"
+          "agenix-chown.service"
+        ];
+        requires = [ "agenix-install-secrets.service" ];
         before = [
           "immich-server.service"
           "immich-machine-learning.service"
@@ -261,7 +271,7 @@ in
         path = with pkgs; [ util-linux ];
 
         serviceConfig = {
-          ExecStart = ''${lib.getBin pkgs.gocryptfs}/bin/gocryptfs -passfile /etc/gocryptfs -allow_other "/tank/immich_enc" "/mnt/immich"'';
+          ExecStart = ''${lib.getBin pkgs.gocryptfs}/bin/gocryptfs -passfile ${config.age.secrets.gocryptfs.path} -allow_other "/tank/immich_enc" "/mnt/immich"'';
 
           Type = "forking";
         };

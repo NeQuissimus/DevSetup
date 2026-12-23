@@ -19,7 +19,7 @@
         "usbhid"
         "sd_mod"
       ];
-      
+
       kernelModules = [ ];
     };
 
@@ -43,7 +43,7 @@
         "umask=0077"
       ];
     };
-  
+
     "/home" = {
       device = "/dev/disk/by-uuid/2cd94a6f-1a78-48bf-96b6-8fede5944929";
       fsType = "btrfs";
@@ -52,7 +52,7 @@
         "compress=zstd"
       ];
     };
-  
+
     "/nix" = {
       device = "/dev/disk/by-uuid/2cd94a6f-1a78-48bf-96b6-8fede5944929";
       fsType = "btrfs";
@@ -67,7 +67,7 @@
   hardware = {
     cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
     enableRedistributableFirmware = lib.mkDefault true;
-    logitech.wireless.enable = true; 
+    logitech.wireless.enable = true;
   };
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";

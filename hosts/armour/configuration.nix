@@ -104,7 +104,6 @@ in
 
   networking = {
     firewall.allowedTCPPorts = [
-      9002
       12345
     ];
 

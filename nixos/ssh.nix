@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  ipv4Address,
   ...
 }:
 
@@ -56,13 +55,6 @@
           bits = 4096;
           path = "/etc/ssh/ssh_host_rsa_key";
           type = "rsa";
-        }
-      ];
-
-      listenAddresses = [
-        {
-          addr = ipv4Address;
-          port = 22;
         }
       ];
 

@@ -218,7 +218,7 @@ in
         (pol_isolate "youtube" [ "youtube.com" ])
       ];
       SkipTermsOfUse = true;
-      SSLVersionMin = "tls1.3";
+      SSLVersionMin = "tls1.2";
       StartDownloadsInTempDirectory = false;
       TranslateEnabled = false;
       UserMessaging = {

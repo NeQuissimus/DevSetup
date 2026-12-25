@@ -16,9 +16,39 @@ let
     light = "#f6ede3";
   };
 
-  wallpaper = builtins.fetchurl {
-    url = "https://live.staticflickr.com/65535/55248904961_bf0319f2ea_5k.jpg";
-    sha256 = "0h7jzzc8r61mgxbj7438a5zy8jdghhbnzb25ym5jhhjf076c1i63";
+  wallpapers = {
+    carina_nebula = builtins.fetchurl {
+      url = "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/25-Cropped.jpeg";
+      sha256 = "sha256:1i371br3cagzviqpv5ssqbbvmfdmhpiw6jmcighwl6qxqq0kqp0b";
+    };
+
+    earth_moon = builtins.fetchurl {
+      url = "https://live.staticflickr.com/65535/55248904961_bf0319f2ea_5k.jpg";
+      sha256 = "0h7jzzc8r61mgxbj7438a5zy8jdghhbnzb25ym5jhhjf076c1i63";
+    };
+
+    fornax_a = builtins.fetchurl {
+      url = "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg/jcr:content/renditions/25-Cropped.jpg";
+      sha256 = "sha256:161j7pcxlnr15br4wc16rhhpajakl02rvranh2ygfmbn5fcsyvs9";
+    };
+
+    orion = builtins.fetchurl {
+      url = "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/25-Cropped.jpeg";
+      sha256 = "sha256:0gi5j81km1f54h0633zvg1rwaa2536sfb7c33w31r8bnz5rksx0p";
+    };
+  };
+
+  setRandomWallpaper = pkgs.writeShellApplication {
+    name = "set-random-wallpaper";
+    runtimeInputs = [ pkgs.awww ];
+    text = ''
+      set -euo pipefail
+      wallpapers=(
+        ${lib.concatMapStringsSep "\n" (p: "\"${p}\"") (lib.attrValues wallpapers)}
+      )
+      idx=$((RANDOM % ''${#wallpapers[@]}))
+      awww img "''${wallpapers[$idx]}"
+    '';
   };
 in
 {
@@ -65,6 +95,30 @@ in
         command = "${pkgs.niri}/bin/niri msg action power-off-monitors";
       }
     ];
+  };
+
+  systemd.user = {
+    services.awww-random-wallpaper = {
+      Unit = {
+        Description = "Set a random wallpaper";
+        PartOf = [ "graphical-session.target" ];
+        After = [ "graphical-session.target" ];
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${setRandomWallpaper}/bin/set-random-wallpaper";
+      };
+      Install.WantedBy = [ "graphical-session.target" ];
+    };
+
+    timers.awww-random-wallpaper = {
+      Unit.Description = "Hourly randomized wallpaper";
+      Timer = {
+        OnCalendar = "hourly";
+        Persistent = true;
+      };
+      Install.WantedBy = [ "timers.target" ];
+    };
   };
 
   wayland.windowManager.niri = {
@@ -137,7 +191,7 @@ in
           spawn-at-startup = [
             (lib.getExe pkgs.awww)
             "img"
-            wallpaper
+            wallpapers.earth_moon
           ];
         }
         { spawn-at-startup = "${lib.getExe pkgs.waybar}"; }

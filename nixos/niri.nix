@@ -39,7 +39,7 @@
       enable = true;
       settings = {
         default_session = {
-          command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd ${pkgs.niri}/bin/niri-session --user-menu";
+          command = "${pkgs.tuigreet}/bin/tuigreet --time --background matrix --cmd ${pkgs.niri}/bin/niri-session --user-menu-max-uid=29999 --user-menu";
           user = "nequi";
         };
       };

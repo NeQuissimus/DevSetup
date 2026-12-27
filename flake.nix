@@ -82,6 +82,7 @@
     {
       nixosConfigurations = {
         armour = mkNixosSystem "armour" "10.0.10.2";
+        ed800 = mkNixosSystem "ed800" "10.0.0.60";
         topton = mkNixosSystem "topton" "10.102.0.37";
 
         rpi4b = nixos-raspberrypi.lib.nixosSystem {

@@ -20,6 +20,7 @@ in
     ./hardware.nix
 
     ../../nixos/logs.nix
+    ../../nixos/kiwix.nix
     ../../nixos/networking.nix
     ../../nixos/nix.nix
     ../../nixos/nixos-diet.nix

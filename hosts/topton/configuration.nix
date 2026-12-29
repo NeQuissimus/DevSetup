@@ -7,9 +7,14 @@
 }:
 
 let
-  jellyfin_domain = "jellyfin.nequissimus.com";
-  immich_domain = "immich.nequissimus.com";
-  ha_domain = "ha.nequissimus.com";
+  domains = (import ../../nixos/domains.nix).domains;
+  jellyfin_domain = domains.jellyfin_domain;
+  immich_domain = domains.immich_domain;
+  ha_domain = domains.ha_domain;
+  kiwix_domain = domains.kiwix_domain;
+  vaultwarden_domain = domains.vaultwarden_domain;
+  vaultwarden_backup_recipient =
+    builtins.head (import ../../secrets/agenix-rules.nix)."godaddy.age".publicKeys;
 in
 {
   imports = [
@@ -22,6 +27,7 @@ in
     ../../nixos/security.nix
     ../../nixos/ssh.nix
     ../../nixos/users.nix
+    ../../nixos/vaultwarden.nix
     ../../nixos/zfs.nix
     ../../nixos/zsh.nix
   ];
@@ -121,6 +127,16 @@ in
 
   nixpkgs.config.packageOverrides = pkgs: {
     intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
+    # Intel's original download is unavailable; this mirror has the same source NAR hash.
+    intel-ocl = pkgs.intel-ocl.overrideAttrs (old: {
+      src = pkgs.fetchzip {
+        urls = [
+          "https://github.com/gnull/intel-ocl/releases/download/5.0-63503/SRB5.0_linux64.zip"
+        ];
+        sha256 = "0qbp63l74s0i80ysh9ya8x7r79xkddbbz4378nms9i7a0kprg9p2";
+        stripRoot = false;
+      };
+    });
   };
 
   powerManagement = {
@@ -141,8 +157,24 @@ in
     extraLegoRunFlags = [ "--dns.propagation.wait=60s" ];
     extraLegoRenewFlags = [ "--dns.propagation.wait=60s" ];
   };
+  security.acme.certs.${kiwix_domain} = {
+    domain = kiwix_domain;
+    group = "nginx";
+    extraLegoRunFlags = [ "--dns.propagation.wait=60s" ];
+    extraLegoRenewFlags = [ "--dns.propagation.wait=60s" ];
+  };
+  security.acme.certs.${vaultwarden_domain} = {
+    domain = vaultwarden_domain;
+    group = "nginx";
+    extraLegoRunFlags = [ "--dns.propagation.wait=60s" ];
+    extraLegoRenewFlags = [ "--dns.propagation.wait=60s" ];
+  };
 
   services = {
+    vaultwarden = {
+      domain = vaultwarden_domain;
+    };
+
     immich = {
       enable = true;
       host = "127.0.0.1";
@@ -158,6 +190,18 @@ in
     nginx = {
       enable = true;
       virtualHosts = {
+        ${vaultwarden_domain} = {
+          useACMEHost = vaultwarden_domain;
+          onlySSL = true;
+          locations."/" = {
+            proxyPass = "http://127.0.0.1:8222";
+            proxyWebsockets = true;
+            recommendedProxySettings = true;
+            extraConfig = ''
+              client_max_body_size 50000M;
+            '';
+          };
+        };
         ${jellyfin_domain} = {
           useACMEHost = jellyfin_domain;
           onlySSL = true;
@@ -190,6 +234,15 @@ in
           onlySSL = true;
           locations."/" = {
             proxyPass = "http://10.0.0.55:8123";
+            proxyWebsockets = true;
+            recommendedProxySettings = true;
+          };
+        };
+        ${kiwix_domain} = {
+          useACMEHost = kiwix_domain;
+          onlySSL = true;
+          locations."/" = {
+            proxyPass = "http://10.0.0.61:8082";
             proxyWebsockets = true;
             recommendedProxySettings = true;
           };
@@ -237,6 +290,37 @@ in
 
   systemd = {
     services = {
+      vaultwarden-backup = {
+        description = "Encrypted compressed Vaultwarden backup to GCS";
+        after = [
+          "network-online.target"
+          "etc-gcs.mount"
+          "vaultwarden.service"
+        ];
+        wants = [ "network-online.target" ];
+        requires = [ "etc-gcs.mount" ];
+
+        serviceConfig = {
+          Type = "oneshot";
+          User = "root";
+          TimeoutStartSec = "30min";
+          Environment = [
+            "HOME=/root"
+            "VAULTWARDEN_BACKUP_RECIPIENT=${vaultwarden_backup_recipient}"
+          ];
+          ExecStart = "${pkgs.writeShellScript "vaultwarden-backup" (builtins.readFile ./vaultwarden-backup.sh)}";
+        };
+
+        path = with pkgs; [
+          age
+          coreutils
+          google-cloud-sdk
+          gnutar
+          gzip
+          systemd
+        ];
+      };
+
       gcs-backup = {
         description = "GCS Backup - Sync EncFS images to Google Cloud Storage";
         wants = [ "network-online.target" ];
@@ -283,6 +367,15 @@ in
       };
 
       jellyfin.environment.LIBVA_DRIVER_NAME = "iHD";
+    };
+
+    timers.vaultwarden-backup = {
+      description = "Monthly encrypted Vaultwarden backup";
+      timerConfig = {
+        OnCalendar = "*-*-1 03:00:00";
+        Persistent = true;
+      };
+      wantedBy = [ "timers.target" ];
     };
 
     timers.gcs-backup = {

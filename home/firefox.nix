@@ -155,10 +155,12 @@ in
         (bm "Home Assistant" "https://ha.nequissimus.com/dashboard-dashboard/0")
         (bm "Immich" "https://immich.nequissimus.com/photos")
         (bm "Jellyfin" "https://jellyfin.nequissimus.com/web/#/home")
+        (bm "Kiwix" "https://kiwix.nequissimus.com/")
         (bm "Proton" "https://account.proton.me/apps")
         (bm "Supercars" "https://www.supercars.com/superview")
         (bm "Twitch" "https://www.twitch.tv/")
         (bm "Unifi" "https://10.0.0.2/network/default/dashboard")
+        (bm "Vaultwarden" "https://vault.nequissimus.com")
         (bm "YouTube" "https://www.youtube.com/feed/subscriptions")
       ];
       NewTabPage = false;

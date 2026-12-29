@@ -16,6 +16,9 @@
 
     kernelModules = [ "kvm-intel" ];
 
+    # Probe only codec slot 2 (Intel HDMI/DP), disabling the analog codec in slot 0.
+    kernelParams = [ "snd_hda_intel.probe_mask=4" ];
+
     loader = {
       efi.canTouchEfiVariables = true;
       systemd-boot.enable = true;

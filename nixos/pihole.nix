@@ -4,7 +4,8 @@
   ...
 }:
 let
-  service_domain = "${config.networking.hostName}.nequissimus.com";
+  shared = import ./domains.nix;
+  service_domain = shared.domains.${config.networking.hostName + "_domain"};
 
   allowed_domains = [
     "*.amazonaws.com" # AWS
@@ -152,13 +153,7 @@ in
 
           domain.name = "nequissimus.com";
 
-          hosts = [
-            "10.0.0.54 opi5plus.nequissimus.com"
-            "10.0.0.53 rpi4b.nequissimus.com"
-            "10.102.0.37 jellyfin.nequissimus.com"
-            "10.102.0.37 immich.nequissimus.com"
-            "10.102.0.37 ha.nequissimus.com"
-          ];
+          hosts = map (route: "${route.ip} ${route.host}") shared.routes;
 
           upstreams = [
             "94.140.14.14" # AdGuard Primary

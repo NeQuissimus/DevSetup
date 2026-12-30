@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 let
-  version = "0.23.0";
+  version = "0.25.0";
 in
 pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   inherit version;
@@ -10,7 +10,7 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
 
   src = pkgs.fetchurl {
     url = "https://github.com/dj95/zjstatus/releases/download/v${version}/zjstatus.wasm";
-    sha256 = "sha256-4AaQEiNSQjnbYYAh5MxdF/gtxL+uVDKJW6QfA/E4Yf8=";
+    sha256 = "sha256-KCzqshnlbhkIyfrDOQckH+bD4e99hfqrPl9DjO+HuP4=";
   };
 
   phases = [

@@ -5,9 +5,6 @@ in
 {
   home = {
     file = {
-      ".config/zellij/config.kdl".text =
-        builtins.replaceStrings [ "@HOME@" ] [ config.home.homeDirectory ]
-          (builtins.readFile ./zellij/config.kdl);
       ".config/zellij/layouts/default.kdl".text = ''
           layout {
             default_tab_template {
@@ -52,7 +49,78 @@ in
     # https://github.com/nix-community/home-manager/issues/5017
     attachExistingSession = false;
     enable = true;
-    enableZshIntegration = false;
-    exitShellOnExit = false;
+    enableZshIntegration = true;
+    exitShellOnExit = true;
+
+    settings = {
+      # Open new tabs at $HOME instead of inheriting the focused pane's cwd.
+      # NewTab's cwd sets the base dir for the tab's default-template pane.
+      # Only tabs are pinned to $HOME here; new panes still inherit cwd.
+      # Using default_cwd would have changed pane behaviour too.
+      keybinds = {
+        normal._children = [
+          {
+            bind = {
+              _args = [ "Alt left" ];
+              _children = [ { GoToPreviousTab = { }; } ];
+            };
+          }
+          {
+            bind = {
+              _args = [ "Alt right" ];
+              _children = [ { GoToNextTab = { }; } ];
+            };
+          }
+          {
+            bind = {
+              _args = [ "Ctrl g" ];
+              _children = [ { Write = 7; } ];
+            };
+          }
+        ];
+        locked._children = [
+          { unbind = "Ctrl g"; }
+        ];
+        tab._children = [
+          {
+            bind = {
+              _args = [ "n" ];
+              _children = [
+                { NewTab._children = [ { cwd = config.home.homeDirectory; } ]; }
+                { SwitchToMode = "Normal"; }
+              ];
+            };
+          }
+        ];
+        tmux._children = [
+          {
+            bind = {
+              _args = [ "c" ];
+              _children = [
+                { NewTab._children = [ { cwd = config.home.homeDirectory; } ]; }
+                { SwitchToMode = "Normal"; }
+              ];
+            };
+          }
+        ];
+      };
+
+      host_notification_protocol = "off";
+      on_quit = "quit";
+      show_startup_tips = false;
+      theme = "cyber-noir";
+
+      # Turn frames off globally so a lone pane has no border.
+      pane_frames = false;
+
+      terminal = {
+        blur = true;
+        cursor_blink = false;
+        cursor_style = "bar";
+        font = builtins.head (config.fonts.fontconfig.defaultFonts.monospace);
+        font_size = 12;
+        opacity = 0.1;
+      };
+    };
   };
 }

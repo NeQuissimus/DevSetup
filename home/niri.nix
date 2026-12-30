@@ -129,7 +129,7 @@ in
       binds = {
         "Mod+Return" = {
           _props.repeat = false;
-          spawn = [ "${pkgs.kitty}/bin/kitty" ];
+          spawn = [ "${pkgs.zellij}/bin/zellij" "terminal" ];
         };
         "Mod+D" = {
           spawn = [ "${pkgs.fuzzel}/bin/fuzzel" ];
@@ -197,22 +197,6 @@ in
         { spawn-at-startup = "${lib.getExe pkgs.waybar}"; }
 
         { prefer-no-csd = { }; }
-
-        {
-          window-rule._children = [
-            {
-              match._props = {
-                app-id = "kitty";
-              };
-            }
-            {
-              background-effect = {
-                xray = true;
-                blur = true;
-              };
-            }
-          ];
-        }
         {
           window-rule._children = [
             {

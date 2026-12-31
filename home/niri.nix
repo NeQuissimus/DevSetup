@@ -129,7 +129,10 @@ in
       binds = {
         "Mod+Return" = {
           _props.repeat = false;
-          spawn = [ "${pkgs.zellij}/bin/zellij" "terminal" ];
+          spawn = [
+            "${pkgs.zellij}/bin/zellij"
+            "terminal"
+          ];
         };
         "Mod+D" = {
           spawn = [ "${pkgs.fuzzel}/bin/fuzzel" ];

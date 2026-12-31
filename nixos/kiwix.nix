@@ -15,7 +15,7 @@
       libretexts_eng = pkgs.fetchurl {
         url = "https://lb.download.kiwix.org/zim/libretexts/libretexts.org_en_eng_2025-01.zim";
         sha256 = "3d4b25d03082172f4793625163b366a7d21655a5f8868d0758a9c3649ce9d5c2";
-      };  
+      };
       libretexts_geo = pkgs.fetchurl {
         url = "https://lb.download.kiwix.org/zim/libretexts/libretexts.org_en_geo_2026-01.zim";
         sha256 = "ffceff9d0d14dbd2e154c6734658257daf301bde18962ee0d87aa1dd0d5cfaef";

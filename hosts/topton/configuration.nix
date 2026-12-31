@@ -14,7 +14,8 @@ let
   kiwix_domain = domains.kiwix_domain;
   vaultwarden_domain = domains.vaultwarden_domain;
   vaultwarden_backup_recipient =
-    builtins.head (import ../../secrets/agenix-rules.nix)."godaddy.age".publicKeys;
+    builtins.head
+      (import ../../secrets/agenix-rules.nix)."godaddy.age".publicKeys;
   access = import ../../nixos/access-control.nix;
 in
 {
@@ -312,7 +313,9 @@ in
             "HOME=/root"
             "VAULTWARDEN_BACKUP_RECIPIENT=${vaultwarden_backup_recipient}"
           ];
-          ExecStart = "${pkgs.writeShellScript "vaultwarden-backup" (builtins.readFile ./vaultwarden-backup.sh)}";
+          ExecStart = "${pkgs.writeShellScript "vaultwarden-backup" (
+            builtins.readFile ./vaultwarden-backup.sh
+          )}";
         };
 
         path = with pkgs; [

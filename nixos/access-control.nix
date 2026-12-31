@@ -18,6 +18,7 @@ in
     "10.0.12.4"
     "10.0.12.5"
   ];
-  nginxAcl = sources:
+  nginxAcl =
+    sources:
     builtins.concatStringsSep "\n" (map (source: "allow ${source};") sources ++ [ "deny all;" ]);
 }

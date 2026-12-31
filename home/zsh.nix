@@ -87,7 +87,28 @@ in
         function update_system() {
           cd "${config.home.homeDirectory}/src/DevSetup" && \
           sudo nixos-rebuild boot --flake ".''${HOSTNAME}"
-        }
+        };
+
+        function update_unifi() {
+          cd "${config.home.homeDirectory}/src/DevSetup" || return 1
+          local -a args
+          args=(
+            --url https://10.0.0.2
+            --api-key-file /var/lib/agenix/udmApiKey
+            --inventory-file /var/lib/agenix/udmInventory
+            --desired-file /var/lib/agenix/udmDesired
+            --state-key-file /var/lib/agenix/udmStateKey
+          )
+          local status=0
+          sudo udm-se-terranix plan "''${args[@]}" || status=$?
+          if (( status == 0 )); then
+            sudo udm-se-terranix apply "''${args[@]}" --approve
+          elif (( status == 2 && $# == 1 && $1 == "--approve" )); then
+            sudo udm-se-terranix apply "''${args[@]}" --approve
+          else
+            return $status
+          fi
+        };
 
         unsetopt correct_all
 

@@ -45,6 +45,7 @@ in
     ../../nixos/steam.nix
     ../../nixos/time.nix
     ../../nixos/users.nix
+    ../../nixos/udm-se.nix
     ../../nixos/zsh.nix
   ];
 
@@ -82,6 +83,7 @@ in
     ++ [
       #      awakenedpoetrade
       bambu
+      inputs.self.packages.x86_64-linux.udm-se-terranix
     ];
 
   hardware = {
@@ -118,6 +120,7 @@ in
 
   security.lockKernelModules = false;
 
+  services.udm-se-reconcile.enable = true;
   services.xserver.videoDrivers = [ "nvidia" ];
 
   system = {

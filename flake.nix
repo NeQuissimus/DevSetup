@@ -26,6 +26,10 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
       url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
     };
+    terranix = {
+      url = "github:terranix/terranix/2.9.0";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
     home-manager = {
       inputs.nixpkgs.follows = "nixpkgs-unstable";
       url = "github:nix-community/home-manager";
@@ -47,6 +51,7 @@
       self,
       agenix,
       determinate,
+      terranix,
       home-manager,
       nixpkgs,
       nixpkgs-unstable,
@@ -80,6 +85,13 @@
         };
     in
     {
+      packages.x86_64-linux.udm-se-terranix =
+        nixpkgs-unstable.legacyPackages.x86_64-linux.callPackage ./pkgs/udm-se-terranix
+          { inherit terranix; };
+      packages.x86_64-linux.udm-se-bootstrap =
+        nixpkgs-unstable.legacyPackages.x86_64-linux.callPackage ./pkgs/udm-se-bootstrap
+          { };
+
       nixosConfigurations = {
         armour = mkNixosSystem "armour" "10.0.10.2";
         ed800 = mkNixosSystem "ed800" "10.0.0.61";

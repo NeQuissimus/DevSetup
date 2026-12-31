@@ -58,7 +58,8 @@
       };
     };
 
-    openFirewall = true;
+    address = "ipv4";
+    openFirewall = false;
     port = 8082;
   };
 }

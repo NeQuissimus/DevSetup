@@ -67,6 +67,9 @@ in
 
   networking = {
     hostName = "ed800";
+    firewall.extraCommands = ''
+      iptables -w -A nixos-fw -p tcp -s 10.102.0.37 -d 10.0.0.61 --dport 8082 -j nixos-fw-accept
+    '';
 
     interfaces.eno0.useDHCP = true;
     interfaces.wlp0s20f0u4i2.useDHCP = true;

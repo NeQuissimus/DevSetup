@@ -5,6 +5,7 @@
 }:
 let
   shared = import ./domains.nix;
+  access = import ./access-control.nix;
   service_domain = shared.domains.${config.networking.hostName + "_domain"};
 
   allowed_domains = [
@@ -178,6 +179,7 @@ in
           proxyPass = "http://127.0.0.1:8080";
           proxyWebsockets = true;
           recommendedProxySettings = true;
+          extraConfig = access.nginxAcl access.web;
         };
       };
     };

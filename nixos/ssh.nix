@@ -1,11 +1,16 @@
+{ config, lib, pkgs, ... }:
+let
+  access = import ./access-control.nix;
+in
 {
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+  networking = {
+    firewall.extraCommands = lib.optionalString config.services.openssh.enable (
+      lib.concatMapStrings (port: ''
+        iptables -w -A nixos-fw -p tcp -s ${access.armour} --dport ${toString port} -j nixos-fw-accept
+      '') config.services.openssh.ports
+    );
+  };
 
-{
   programs.ssh = {
     agentTimeout = "4h";
     extraConfig = ''
@@ -39,6 +44,7 @@
     openssh = {
       allowSFTP = false;
       enable = lib.mkDefault false;
+      openFirewall = false;
 
       extraConfig = ''
         ClientAliveInterval 300

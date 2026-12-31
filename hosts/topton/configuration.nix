@@ -15,6 +15,7 @@ let
   vaultwarden_domain = domains.vaultwarden_domain;
   vaultwarden_backup_recipient =
     builtins.head (import ../../secrets/agenix-rules.nix)."godaddy.age".publicKeys;
+  access = import ../../nixos/access-control.nix;
 in
 {
   imports = [
@@ -198,6 +199,7 @@ in
             proxyWebsockets = true;
             recommendedProxySettings = true;
             extraConfig = ''
+              ${access.nginxAcl access.web}
               client_max_body_size 50000M;
             '';
           };
@@ -210,6 +212,7 @@ in
             proxyWebsockets = true;
             recommendedProxySettings = true;
             extraConfig = ''
+              ${access.nginxAcl access.jellyfin}
               client_max_body_size 50000M;
             '';
           };
@@ -222,6 +225,7 @@ in
             proxyWebsockets = true;
             recommendedProxySettings = true;
             extraConfig = ''
+              ${access.nginxAcl access.web}
               client_max_body_size 50000M;
               proxy_request_buffering off;
               proxy_read_timeout 600s;

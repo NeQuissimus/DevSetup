@@ -102,7 +102,8 @@ class ApiTests(unittest.TestCase):
                 {
                     "mac": "02:00:00:00:00:03",
                     "ip": "192.0.2.63",
-                    "hostname": "new-host.invalid",
+                    "name": "New Host",
+                    "hostname": "new----host.invalid",
                     "wifi": None,
                 }
             ],
@@ -111,7 +112,10 @@ class ApiTests(unittest.TestCase):
         posts = [entry for entry in FixtureHandler.requests_seen if entry[0] == "POST"]
         self.assertEqual(len(posts), 1)
         self.assertEqual(posts[0][2], "fixture-key")
-        self.assertEqual(exported["sites"][0]["legacy"]["rest/user"][-1]["fixed_ip"], "192.0.2.63")
+        created = exported["sites"][0]["legacy"]["rest/user"][-1]
+        self.assertEqual(created["fixed_ip"], "192.0.2.63")
+        self.assertEqual(created["hostname"], "new-host.invalid")
+        self.assertEqual(created["local_dns_record"], "new-host.invalid")
 
 
 if __name__ == "__main__":

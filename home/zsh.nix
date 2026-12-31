@@ -94,19 +94,19 @@ in
           local -a args
           args=(
             --url https://10.0.0.2
-            --api-key-file /var/lib/agenix/udmApiKey
-            --inventory-file /var/lib/agenix/udmInventory
-            --desired-file /var/lib/agenix/udmDesired
-            --state-key-file /var/lib/agenix/udmStateKey
+            --api-key-file /run/agenix/udmApiKey
+            --inventory-file /run/agenix/udmInventory
+            --desired-file /run/agenix/udmDesired
+            --state-key-file /run/agenix/udmStateKey
           )
-          local status=0
-          sudo udm-se-terranix plan "''${args[@]}" || status=$?
-          if (( status == 0 )); then
+          local result=0
+          sudo udm-se-terranix plan "''${args[@]}" || result=$?
+          if (( result == 0 )); then
             sudo udm-se-terranix apply "''${args[@]}" --approve
-          elif (( status == 2 && $# == 1 && $1 == "--approve" )); then
+          elif (( result == 2 && $# == 1 )) && [[ $1 == "--approve" ]]; then
             sudo udm-se-terranix apply "''${args[@]}" --approve
           else
-            return $status
+            return $result
           fi
         };
 

@@ -35,6 +35,10 @@ def normalize_mac(value: Any) -> str:
     return value.lower().replace("-", ":")
 
 
+def normalize_hostname(value: str) -> str:
+    return re.sub(r"-+", "-", value)
+
+
 def mac_hex(value: str) -> str:
     return normalize_mac(value).replace(":", "")
 
@@ -367,8 +371,12 @@ def export_all(client: UniFiClient) -> dict[str, Any]:
 def copy_fields(source: dict[str, Any], mapping: dict[str, str]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for source_key, target_key in mapping.items():
-        if source_key in source and source[source_key] is not None and source[source_key] != "":
-            result[target_key] = source[source_key]
+        if source_key not in source:
+            continue
+        value = source[source_key]
+        if value is None or value == "" or (isinstance(value, list) and not value):
+            continue
+        result[target_key] = value
     return result
 
 
@@ -398,7 +406,11 @@ def map_client(obj: dict[str, Any]) -> dict[str, Any]:
     for key in ("fixed_ip", "local_dns_record"):
         if obj.get(key) == "":
             result[key] = ""
-    if obj.get("fixed_ap_mac"):
+    if not obj.get("use_fixedip"):
+        result["fixed_ip"] = ""
+    if not obj.get("local_dns_record_enabled"):
+        result["local_dns_record"] = ""
+    if obj.get("fixed_ap_enabled") and obj.get("fixed_ap_mac"):
         result["fixed_ap_mac"] = normalize_mac(obj["fixed_ap_mac"])
     if obj.get("virtual_network_override_enabled") and obj.get("virtual_network_override_id"):
         result["network_id"] = obj["virtual_network_override_id"]
@@ -470,10 +482,8 @@ def map_wlan(obj: dict[str, Any]) -> dict[str, Any]:
         result["network_id"] = obj["networkconf_id"]
     elif obj.get("network_id"):
         result["network_id"] = obj["network_id"]
-    passphrase = obj.get("x_passphrase") or obj.get("passphrase")
-    if passphrase:
-        result["passphrase_wo"] = passphrase
-        result["passphrase_wo_version"] = 1
+    # Adoption snapshots leave the controller's passphrase unmanaged. Setting
+    # passphrase_wo here would plan a secret rotation during import.
     if obj.get("ap_group_ids") or obj.get("ap_group_mode"):
         result["ap_group"] = {
             "ids": obj.get("ap_group_ids", []),
@@ -526,9 +536,17 @@ def duration_seconds(value: Any) -> str | None:
     if value is None or value == "":
         return None
     try:
-        return f"{int(value)}s"
+        total_seconds = int(value)
     except (TypeError, ValueError) as exc:
         raise BootstrapError(f"invalid duration value: {value!r}") from exc
+    sign = "-" if total_seconds < 0 else ""
+    hours, remainder = divmod(abs(total_seconds), 3600)
+    minutes, seconds = divmod(remainder, 60)
+    if hours:
+        return f"{sign}{hours}h{minutes}m{seconds}s"
+    if minutes:
+        return f"{sign}{minutes}m{seconds}s"
+    return f"{sign}{seconds}s"
 
 
 def map_network(obj: dict[str, Any]) -> dict[str, Any]:
@@ -620,19 +638,18 @@ def map_network(obj: dict[str, Any]) -> dict[str, Any]:
 def map_vpn_server(obj: dict[str, Any]) -> dict[str, Any]:
     if not obj.get("name") or not obj.get("ip_subnet"):
         raise BootstrapError(f"VPN server {object_id(obj)} needs name and ip_subnet")
-    private_key = obj.get("x_wireguard_private_key")
-    if not private_key:
-        raise BootstrapError(f"VPN server {object_id(obj)} has no WireGuard private-key mapping")
+    # Adoption snapshots leave the controller's WireGuard key unmanaged. The
+    # provider retains it unless a write-only key/version is configured.
     result: dict[str, Any] = {
         "name": obj["name"],
         "subnet": obj["ip_subnet"],
         "enabled": obj.get("enabled", True),
         "site": "default",
-        "wireguard": {
-            "private_key_wo": private_key,
-            "private_key_wo_version": 1,
-        },
+        "wireguard": {},
     }
+    radius_profile = obj.get("radiusprofile_id") or obj.get("radius_profile_id")
+    if radius_profile:
+        result["radiusprofile_id"] = radius_profile
     if obj.get("local_port") is not None:
         result["wireguard"]["port"] = obj["local_port"]
     if obj.get("wireguard_interface_binding_mode_ip_version"):
@@ -676,9 +693,8 @@ def map_wan(obj: dict[str, Any]) -> dict[str, Any]:
     )
     if result.get("type") not in (None, "dhcp", "static", "pppoe", "disabled"):
         raise BootstrapError(f"WAN {object_id(obj)} has unsupported type {result['type']}")
-    if obj.get("x_wan_password") and result.get("type") == "pppoe":
-        result["password_wo"] = obj["x_wan_password"]
-        result["password_wo_version"] = 1
+    # Keep an imported PPPoE password unmanaged; setting password_wo here
+    # would plan a credential rotation during adoption.
     if result.get("type") == "static" and obj.get("wan_ip"):
         result["static"] = copy_fields(
             obj, {"wan_ip": "ip", "wan_netmask": "netmask", "wan_gateway": "gateway"}
@@ -926,19 +942,25 @@ def validate_inventory(inventory: Any) -> None:
         raise BootstrapError("inventory hosts must be a list")
     seen: dict[str, set[str]] = {"mac": set(), "ip": set(), "hostname": set()}
     for host in hosts:
-        if not isinstance(host, dict) or not all(key in host for key in ("mac", "ip", "hostname", "wifi")):
-            raise BootstrapError("each inventory host needs mac, ip, hostname, and wifi")
+        if not isinstance(host, dict) or not all(key in host for key in ("mac", "ip", "name", "hostname", "wifi")):
+            raise BootstrapError("each inventory host needs mac, ip, name, hostname, and wifi")
         mac = normalize_mac(host["mac"])
         try:
             ip = ipaddress.IPv4Address(host["ip"])
         except ipaddress.AddressValueError as exc:
             raise BootstrapError(f"invalid IPv4 address for {mac}: {host['ip']!r}") from exc
+        name = host["name"]
         hostname = host["hostname"]
-        if not isinstance(hostname, str) or not hostname:
-            raise BootstrapError(f"invalid hostname for {mac}")
+        for field, value in (("name", name), ("hostname", hostname)):
+            if not isinstance(value, str) or not value:
+                raise BootstrapError(f"{field} must be a non-empty string")
         if host["wifi"] is not None and (not isinstance(host["wifi"], str) or not host["wifi"]):
             raise BootstrapError(f"invalid WiFi assignment for {mac}")
-        for key, value in (("mac", mac), ("ip", str(ip)), ("hostname", hostname.lower())):
+        for key, value in (
+            ("mac", mac),
+            ("ip", str(ip)),
+            ("hostname", normalize_hostname(hostname).lower()),
+        ):
             if value in seen[key]:
                 raise BootstrapError(f"duplicate inventory {key}: {value}")
             seen[key].add(value)
@@ -1007,14 +1029,15 @@ def create_missing_clients(
         mac = normalize_mac(host["mac"])
         if mac in existing:
             continue
+        hostname = normalize_hostname(host["hostname"])
         body = {
             "mac": mac,
             "network_id": network_ids[mac],
             "fixed_ip": host["ip"],
             "use_fixedip": True,
-            "name": host["hostname"],
-            "hostname": host["hostname"],
-            "local_dns_record": host["hostname"],
+            "name": host["name"],
+            "hostname": hostname,
+            "local_dns_record": hostname,
             "local_dns_record_enabled": True,
         }
         created = client.create_client(site, body)

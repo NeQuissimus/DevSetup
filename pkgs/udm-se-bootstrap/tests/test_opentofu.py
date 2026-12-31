@@ -216,7 +216,7 @@ class OpenTofuTests(unittest.TestCase):
         self.desired.write_text(bootstrap.desired_module_text(desired))
         self.inventory.write_text(
             "{ version = 1; hosts = ["
-            f"{{ mac = \"{MAC}\"; ip = \"192.0.2.61\"; hostname = \"{HOSTNAME}\"; wifi = "
+            f"{{ mac = \"{MAC}\"; ip = \"192.0.2.61\"; name = \"{HOSTNAME}\"; hostname = \"{HOSTNAME}\"; wifi = "
             + (json.dumps(wifi) if wifi is not None else "null")
             + "; } ]; }"
         )

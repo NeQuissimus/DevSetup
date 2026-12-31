@@ -22,6 +22,7 @@ class BootstrapTests(unittest.TestCase):
                 {
                     "mac": "02:00:00:00:00:01",
                     "ip": "192.0.2.61",
+                    "name": "Client One",
                     "hostname": "client-one.invalid",
                     "wifi": "Fixture-WiFi",
                 }
@@ -39,7 +40,7 @@ class BootstrapTests(unittest.TestCase):
             inventory_path.write_text(
                 "{ version = 1; hosts = ["
                 "{ mac = \"02:00:00:00:00:01\"; ip = \"192.0.2.61\"; "
-                "hostname = \"client-one.invalid\"; wifi = \"Fixture-WiFi\"; }"
+                "name = \"Client One\"; hostname = \"client-one.invalid\"; wifi = \"Fixture-WiFi\"; }"
                 "]; }"
             )
             expression = f"""
@@ -63,6 +64,7 @@ in t.lib.evalTerranixConfiguration {{
             self.assertEqual(result.returncode, 0, result.stderr)
             config = json.loads(result.stdout)["config"]
         client = config["resource"]["unifi_client"]["inventory_020000000001"]
+        self.assertEqual(client["name"], "Client One")
         self.assertEqual(client["fixed_ip"], "192.0.2.61")
         self.assertEqual(client["fixed_ip_network_id"], "net1")
         self.assertEqual(client["local_dns_record"], "client-one.invalid")
@@ -104,8 +106,8 @@ in t.lib.evalTerranixConfiguration {{
             desired_path.write_text(bootstrap.desired_module_text(desired))
             inventory_path.write_text(
                 "{ version = 1; hosts = ["
-                "{ mac = \"02:00:00:00:00:01\"; ip = \"192.0.2.61\"; hostname = \"one\"; wifi = \"Fixture-WiFi\"; } "
-                "{ mac = \"02:00:00:00:00:02\"; ip = \"192.0.2.62\"; hostname = \"two\"; wifi = null; }"
+                "{ mac = \"02:00:00:00:00:01\"; ip = \"192.0.2.61\"; name = \"One\"; hostname = \"one\"; wifi = \"Fixture-WiFi\"; } "
+                "{ mac = \"02:00:00:00:00:02\"; ip = \"192.0.2.62\"; name = \"Two\"; hostname = \"two\"; wifi = null; }"
                 "]; }"
             )
             expression = f"""
@@ -163,6 +165,7 @@ in t.lib.evalTerranixConfiguration {{
                 {
                     "mac": "02:00:00:00:00:01",
                     "ip": "192.0.2.61",
+                    "name": "Known",
                     "hostname": "known",
                     "wifi": None,
                 }
@@ -223,14 +226,147 @@ in t.lib.evalTerranixConfiguration {{
         )
         self.assertNotIn("removed", module)
 
+    def test_export_snapshot_omits_adoption_artifacts(self):
+        wlan = bootstrap.map_wlan(
+            {
+                "_id": "wlan1",
+                "name": "Fixture-WiFi",
+                "security": "wpapsk",
+                "usergroup_id": "group1",
+                "bc_filter_list": [],
+                "x_passphrase": "fixture-passphrase",
+            }
+        )
+        self.assertNotIn("bc_filter_list", wlan)
+        self.assertNotIn("passphrase_wo", wlan)
+        self.assertNotIn("passphrase_wo_version", wlan)
+
+        wan = bootstrap.map_wan(
+            {
+                "_id": "wan1",
+                "name": "Internet 1",
+                "type": "pppoe",
+                "wan_ip_aliases": [],
+                "x_wan_password": "fixture-password",
+            }
+        )
+        self.assertNotIn("ip_aliases", wan)
+        self.assertNotIn("password_wo", wan)
+        self.assertNotIn("password_wo_version", wan)
+
+        vpn = bootstrap.map_vpn_server(
+            {
+                "_id": "vpn1",
+                "name": "Wireguard",
+                "ip_subnet": "192.0.2.0/24",
+                "radiusprofile_id": "radius1",
+                "local_port": 51820,
+            }
+        )
+        self.assertEqual(vpn["radiusprofile_id"], "radius1")
+        self.assertEqual(vpn["wireguard"]["port"], 51820)
+        self.assertNotIn("private_key_wo", vpn["wireguard"])
+        self.assertNotIn("private_key_wo_version", vpn["wireguard"])
+
+    def test_export_snapshot_preserves_disabled_client_fields(self):
+        client = bootstrap.map_client(
+            {
+                "_id": "client1",
+                "mac": "02:00:00:00:00:01",
+                "use_fixedip": False,
+                "fixed_ip": "192.0.2.10",
+                "fixed_ap_enabled": False,
+                "fixed_ap_mac": "02:00:00:00:00:02",
+                "local_dns_record_enabled": False,
+                "local_dns_record": "stale.invalid",
+            }
+        )
+        self.assertEqual(client["fixed_ip"], "")
+        self.assertNotIn("fixed_ap_mac", client)
+        self.assertEqual(client["local_dns_record"], "")
+
+        enabled = bootstrap.map_client(
+            {
+                "_id": "client2",
+                "mac": "02:00:00:00:00:03",
+                "use_fixedip": True,
+                "fixed_ip": "192.0.2.11",
+                "fixed_ap_enabled": True,
+                "fixed_ap_mac": "02:00:00:00:00:04",
+                "local_dns_record_enabled": True,
+                "local_dns_record": "client.invalid",
+            }
+        )
+        self.assertEqual(enabled["fixed_ip"], "192.0.2.11")
+        self.assertEqual(enabled["fixed_ap_mac"], "02:00:00:00:00:04")
+        self.assertEqual(enabled["local_dns_record"], "client.invalid")
+
+    def test_duration_seconds_uses_go_duration_format(self):
+        self.assertEqual(bootstrap.duration_seconds(86400), "24h0m0s")
+        self.assertEqual(bootstrap.duration_seconds(3600), "1h0m0s")
+        self.assertEqual(bootstrap.duration_seconds(60), "1m0s")
+        self.assertEqual(bootstrap.duration_seconds(1), "1s")
+
+    def test_inventory_preserves_existing_client_identity(self):
+        desired = {
+            "resource": {
+                "unifi_client": {
+                    "client_020000000001": {
+                        "mac": "02:00:00:00:00:01",
+                        "name": "Amazon Fire 7",
+                        "fixed_ip": "192.0.2.61",
+                        "fixed_ip_network_id": "net-existing",
+                        "local_dns_record": "old.invalid",
+                    }
+                }
+            },
+            "import": [],
+            "locals": {"udm_se_network_ids": {"02:00:00:00:00:01": "net-new"}},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            desired_path = Path(directory) / "desired.nix"
+            inventory_path = Path(directory) / "inventory.nix"
+            desired_path.write_text(bootstrap.desired_module_text(desired))
+            inventory_path.write_text(
+                "{ version = 1; hosts = ["
+                "{ mac = \"02:00:00:00:00:01\"; ip = \"192.0.2.61\"; "
+                "name = \"Amazon Fire 7\"; hostname = \"amazon----fire-7.nequissimus.com\"; wifi = null; }"
+                "]; }"
+            )
+            expression = f"""
+let t = builtins.getFlake "github:terranix/terranix/2.9.0";
+in t.lib.evalTerranixConfiguration {{
+  system = "x86_64-linux";
+  modules = [ {ROOT / 'terranix/udm-se.nix'} ];
+  extraArgs = {{
+    desired = {json.dumps(str(desired_path))};
+    inventory = import {json.dumps(str(inventory_path))};
+    statePath = {json.dumps(str(Path(directory) / 'state'))};
+  }};
+}}
+"""
+            result = subprocess.run(
+                ["nix", "eval", "--impure", "--json", "--expr", expression],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            config = json.loads(result.stdout)["config"]
+        client = config["resource"]["unifi_client"]["inventory_020000000001"]
+        self.assertEqual(client["name"], "Amazon Fire 7")
+        self.assertEqual(client["fixed_ip_network_id"], "net-existing")
+        self.assertEqual(client["local_dns_record"], "amazon-fire-7.nequissimus.com")
+        self.assertNotIn("hostname", client)
+
     def test_inventory_rejects_duplicate_normalized_mac(self):
         with self.assertRaises(bootstrap.BootstrapError):
             bootstrap.validate_inventory(
                 {
                     "version": 1,
                     "hosts": [
-                        {"mac": "02:00:00:00:00:01", "ip": "192.0.2.61", "hostname": "one", "wifi": None},
-                        {"mac": "02:00:00:00:00:01", "ip": "192.0.2.63", "hostname": "two", "wifi": None},
+                        {"mac": "02:00:00:00:00:01", "ip": "192.0.2.61", "name": "One", "hostname": "one", "wifi": None},
+                        {"mac": "02:00:00:00:00:01", "ip": "192.0.2.63", "name": "Two", "hostname": "two", "wifi": None},
                     ],
                 }
             )

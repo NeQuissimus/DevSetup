@@ -12,12 +12,39 @@ let
   inventoryConfig = asConfig inventory;
   hosts = inventoryConfig.hosts;
   normalizeMac = mac: lib.toLower mac;
+  normalizeHostname =
+    hostname:
+    let
+      dropDashes =
+        remaining:
+        if remaining == [ ] || builtins.head remaining != "-" then
+          remaining
+        else
+          dropDashes (builtins.tail remaining);
+      collapse =
+        remaining:
+        if remaining == [ ] then
+          [ ]
+        else
+          let
+            char = builtins.head remaining;
+            rest = builtins.tail remaining;
+          in
+          [ char ] ++ collapse (if char == "-" then dropDashes rest else rest);
+    in
+    builtins.concatStringsSep "" (collapse (lib.stringToCharacters hostname));
   macHex = mac: lib.replaceStrings [ ":" "-" ] [ "" "" ] (normalizeMac mac);
   networkIds = (desiredConfig.locals or { }).udm_se_network_ids or { };
   wlanFilters = (desiredConfig.locals or { }).udm_se_wlan_filters or { };
   hostMacs = map (host: normalizeMac host.mac) hosts;
   desiredResources = desiredConfig.resource or { };
   desiredClients = desiredResources.unifi_client or { };
+  desiredClientByMac = lib.listToAttrs (
+    map (value: {
+      name = normalizeMac (value.mac or "");
+      value = value;
+    }) (lib.attrValues desiredClients)
+  );
   clientLifecycle = {
     ignore_changes = [ "skip_forget_on_destroy" ];
     prevent_destroy = true;
@@ -36,20 +63,34 @@ let
     else
       id;
   generatedClients = lib.listToAttrs (
-    map (host: {
-      name = "inventory_${macHex host.mac}";
-      value = {
+    map (host:
+      let
         mac = normalizeMac host.mac;
-        name = host.hostname;
-        fixed_ip = host.ip;
-        fixed_ip_network_id = networkIdFor host;
-        local_dns_record = host.hostname;
-        allow_existing = true;
-        skip_forget_on_destroy = true;
-        site = "default";
-        lifecycle = clientLifecycle;
-      };
-    }) hosts
+        existing = desiredClientByMac.${mac} or {};
+        fixedIpUnchanged = existing ? fixed_ip && existing.fixed_ip == host.ip;
+        networkConfig =
+          if fixedIpUnchanged then
+            if existing ? fixed_ip_network_id then
+              { fixed_ip_network_id = existing.fixed_ip_network_id; }
+            else
+              { }
+          else
+            { fixed_ip_network_id = networkIdFor host; };
+      in
+      {
+        name = "inventory_${macHex host.mac}";
+        value = (existing // {
+          mac = mac;
+          name = host.name;
+          fixed_ip = host.ip;
+          local_dns_record = normalizeHostname host.hostname;
+          allow_existing = true;
+          skip_forget_on_destroy = true;
+          site = "default";
+          lifecycle = clientLifecycle;
+        }) // networkConfig;
+      }
+    ) hosts
   );
   retargetClientImport =
     entry:

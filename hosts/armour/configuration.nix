@@ -114,6 +114,8 @@ in
     usePredictableInterfaceNames = true;
   };
 
+  systemd.network.wait-online.enable = lib.mkForce true;
+
   nixpkgs.overlays = [
     inputs.nix-cachyos-kernel.overlays.default
   ];

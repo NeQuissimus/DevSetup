@@ -99,12 +99,17 @@ in
             --desired-file /run/agenix/udmDesired
             --state-key-file /run/agenix/udmStateKey
           )
+          local -a terranix
+          terranix=(
+            sudo nix shell --no-write-lock-file .#packages.x86_64-linux.udm-se-terranix
+            --command udm-se-terranix
+          )
           local result=0
-          sudo udm-se-terranix plan "''${args[@]}" || result=$?
+          "''${terranix[@]}" plan "''${args[@]}" || result=$?
           if (( result == 0 )); then
-            sudo udm-se-terranix apply "''${args[@]}" --approve
+            "''${terranix[@]}" apply "''${args[@]}" --approve
           elif (( result == 2 && $# == 1 )) && [[ $1 == "--approve" ]]; then
-            sudo udm-se-terranix apply "''${args[@]}" --approve
+            "''${terranix[@]}" apply "''${args[@]}" --approve
           else
             return $result
           fi

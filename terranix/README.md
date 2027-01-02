@@ -42,6 +42,10 @@ chmod 600 secrets/udm-inventory.nix.age
 rm -rf "$work"
 ```
 
+## Isolation name metadata
+
+The encrypted inventory may contain `clientNames`, `iotNames`, and `vpnClientNames`. Isolation-enabled evaluation requires non-empty Client/IoT lists and exactly two VPN client names. Keep these lists in the encrypted inventory; do not copy them into plaintext module code or test fixtures.
+
 ## Regenerate desired state
 
 Inventory changes also require regenerating and re-encrypting `secrets/udm-desired.nix.age`. Otherwise its generated client records, network IDs, and WiFi filters will reflect the old inventory.

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shlex
 import tempfile
 import threading
 import unittest
@@ -75,8 +76,15 @@ class UniFiHandler(BaseHTTPRequestHandler):
         if path == "/api/s/default/rest/usergroup":
             self.legacy([{"_id": "group1", "name": "Default"}])
             return
-        if path in {"/api/s/default/rest/firewallrule", "/api/s/default/rest/firewallgroup"}:
+        if path == "/api/s/default/rest/firewallrule":
             self.legacy([])
+            return
+        if path == "/api/s/default/rest/firewallgroup":
+            self.legacy(state.get("firewall_groups", []))
+            return
+        if path.startswith("/api/s/default/rest/firewallgroup/"):
+            group_id = path.rsplit("/", 1)[-1]
+            self.legacy([group for group in state.get("firewall_groups", []) if group.get("_id") == group_id])
             return
         if path == "/v2/api/site/default/clients/active":
             clients = [state["client"]]
@@ -161,6 +169,7 @@ class OpenTofuTests(unittest.TestCase):
                 "mac_filter_policy": "allow",
                 "mac_filter_list": [MAC],
             },
+            "firewall_groups": [],
         }
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -181,7 +190,7 @@ class OpenTofuTests(unittest.TestCase):
         self.thread.join()
         self.temp.cleanup()
 
-    def write_configuration(self, wifi=SSID, filter_enabled=True):
+    def write_configuration(self, wifi=SSID, filter_enabled=True, with_group=False, missing_import=False):
         desired = {
             "resource": {
                 "unifi_wlan": {
@@ -213,6 +222,28 @@ class OpenTofuTests(unittest.TestCase):
                 },
             },
         }
+        if with_group:
+            desired["resource"]["unifi_firewall_group"] = {
+                "fixture": {
+                    "name": "FixtureGroup",
+                    "type": "address-group",
+                    "members": ["192.0.2.10"],
+                    "site": "default",
+                }
+            }
+            desired["import"].append({"to": "unifi_firewall_group.fixture", "id": "default:group1"})
+            self.server.state["firewall_groups"] = [
+                {
+                    "_id": "group1",
+                    "name": "FixtureGroup",
+                    "group_type": "address-group",
+                    "group_members": ["192.0.2.11"],
+                }
+            ]
+        else:
+            self.server.state["firewall_groups"] = []
+        if missing_import:
+            desired["import"].append({"to": "unifi_wlan.missing", "id": "missing-wlan"})
         self.desired.write_text(bootstrap.desired_module_text(desired))
         self.inventory.write_text(
             "{ version = 1; hosts = ["
@@ -224,7 +255,7 @@ class OpenTofuTests(unittest.TestCase):
         self.server.state["wlan"]["mac_filter_policy"] = "allow" if filter_enabled else "deny"
         self.server.state["wlan"]["mac_filter_list"] = [MAC] if filter_enabled else []
 
-    def run_terranix(self, command="plan", approve=False):
+    def run_terranix(self, command="plan", approve=False, targets=(), extra_env=None):
         env = os.environ.copy()
         env.update(
             {
@@ -234,6 +265,9 @@ class OpenTofuTests(unittest.TestCase):
                 "UDM_SE_HTTP_TIMEOUT": "5",
             }
         )
+        if extra_env:
+            env.update(extra_env)
+        target_args = [item for target in targets for item in ("--target", target)]
         return subprocess.run(
             [
                 "nix",
@@ -252,6 +286,7 @@ class OpenTofuTests(unittest.TestCase):
                 str(self.desired),
                 "--state-key-file",
                 str(self.state_key),
+                *target_args,
                 *(["--approve"] if approve else []),
             ],
             cwd=ROOT,
@@ -261,6 +296,83 @@ class OpenTofuTests(unittest.TestCase):
             timeout=240,
             check=False,
         )
+
+    def install_tofu_capture(self):
+        capture = self.work / "capture"
+        capture.mkdir()
+        tofu_root = Path(
+            subprocess.check_output(
+                ["nix", "eval", "--raw", "github:NixOS/nixpkgs/nixos-unstable#opentofu.outPath"],
+                text=True,
+            ).strip()
+        )
+        real_tofu = tofu_root / "bin" / "tofu"
+        wrapper = self.work / "tofu-wrapper.sh"
+        wrapper.write_text(
+            "#!/bin/sh\n"
+            f"printf '%s\\n' \"$*\" >> '{capture}/args.log'\n"
+            "workdir=\n"
+            "for arg in \"$@\"; do\n"
+            "  case \"$arg\" in\n"
+            "    -chdir=*) workdir=${arg#-chdir=} ;;\n"
+            "  esac\n"
+            "done\n"
+            "if [ -n \"$workdir\" ] && [ -f \"$workdir/config.tf.json\" ]; then\n"
+            f"  cp \"$workdir/config.tf.json\" '{capture}/config.tf.json'\n"
+            f"  chmod 600 '{capture}/config.tf.json'\n"
+            "fi\n"
+            f"exec '{real_tofu}' \"$@\"\n"
+        )
+        wrapper.chmod(0o700)
+        return {"UDM_SE_TOFU": str(wrapper)}, capture, real_tofu
+
+    def saved_plan_addresses(self, real_tofu):
+        config_path = self.work / "runtime" / "config.tf.json"
+        config_path.write_bytes((self.work / "capture" / "config.tf.json").read_bytes())
+        config_path.chmod(0o600)
+        env = os.environ.copy()
+        env.update(
+            {
+                "TF_VAR_udm_url": self.url,
+                "TF_VAR_udm_api_key": "fixture-key",
+                "TF_VAR_udm_state_passphrase": self.state_key.read_text().strip(),
+            }
+        )
+        result = subprocess.run(
+            [str(real_tofu), f"-chdir={self.work / 'runtime'}", "show", "-json", "plan.tfplan"],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        changes = json.loads(result.stdout).get("resource_changes", [])
+        return {
+            change["address"]
+            for change in changes
+            if change.get("change", {}).get("actions") != ["no-op"]
+        }
+
+    def assert_targeted_plan(self, missing_import=False):
+        self.write_configuration(
+            filter_enabled=not missing_import,
+            with_group=True,
+            missing_import=missing_import,
+        )
+        extra_env, capture, real_tofu = self.install_tofu_capture()
+        target = "unifi_firewall_group.fixture"
+        result = self.run_terranix(targets=[target], extra_env=extra_env)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        lines = (capture / "args.log").read_text().splitlines()
+        plan_arguments = [shlex.split(line) for line in lines if "-detailed-exitcode" in line]
+        self.assertEqual(len(plan_arguments), 1)
+        self.assertIn(f"-target={target}", plan_arguments[0])
+        self.assertFalse(any(arg.startswith("-target=unifi_wlan") for arg in plan_arguments[0]))
+        config = json.loads((capture / "config.tf.json").read_text())
+        self.assertEqual([entry["to"] for entry in config.get("import", [])], [target])
+        self.assertEqual(self.saved_plan_addresses(real_tofu), {target})
+        self.assertFalse(any("missing-wlan" in request[1] for request in self.server.requests))
+        self.assertFalse(any("unifi_wlan.missing" in line for line in lines))
 
     def test_identical_fixture_plan_is_empty_and_plan_is_encrypted(self):
         result = self.run_terranix()
@@ -314,6 +426,12 @@ class OpenTofuTests(unittest.TestCase):
         result = self.run_terranix()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertFalse(any(method in {"POST", "PUT", "DELETE"} for method, *_ in self.server.requests))
+
+    def test_targeted_group_plan_excludes_untargeted_wlan_drift(self):
+        self.assert_targeted_plan()
+
+    def test_targeted_plan_skips_untargeted_missing_import(self):
+        self.assert_targeted_plan(missing_import=True)
 
 
 if __name__ == "__main__":

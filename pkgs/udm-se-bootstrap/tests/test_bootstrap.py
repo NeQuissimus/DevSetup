@@ -313,7 +313,7 @@ in t.lib.evalTerranixConfiguration {{
                 "unifi_client": {
                     "client_020000000001": {
                         "mac": "02:00:00:00:00:01",
-                        "name": "Amazon Fire 7",
+                        "name": "Synthetic Client",
                         "fixed_ip": "192.0.2.61",
                         "fixed_ip_network_id": "net-existing",
                         "local_dns_record": "old.invalid",
@@ -330,7 +330,7 @@ in t.lib.evalTerranixConfiguration {{
             inventory_path.write_text(
                 "{ version = 1; hosts = ["
                 "{ mac = \"02:00:00:00:00:01\"; ip = \"192.0.2.61\"; "
-                "name = \"Amazon Fire 7\"; hostname = \"amazon----fire-7.nequissimus.com\"; wifi = null; }"
+                "name = \"Synthetic Client\"; hostname = \"synthetic-client.invalid\"; wifi = null; }"
                 "]; }"
             )
             expression = f"""
@@ -354,9 +354,9 @@ in t.lib.evalTerranixConfiguration {{
             self.assertEqual(result.returncode, 0, result.stderr)
             config = json.loads(result.stdout)["config"]
         client = config["resource"]["unifi_client"]["inventory_020000000001"]
-        self.assertEqual(client["name"], "Amazon Fire 7")
+        self.assertEqual(client["name"], "Synthetic Client")
         self.assertEqual(client["fixed_ip_network_id"], "net-existing")
-        self.assertEqual(client["local_dns_record"], "amazon-fire-7.nequissimus.com")
+        self.assertEqual(client["local_dns_record"], "synthetic-client.invalid")
         self.assertNotIn("hostname", client)
 
     def test_inventory_rejects_duplicate_normalized_mac(self):

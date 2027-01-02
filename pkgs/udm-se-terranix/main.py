@@ -114,6 +114,13 @@ def write_private(path: Path, content: str) -> None:
         handle.write(content)
 
 
+def filter_imports(imports: list[dict], targets: set[str]) -> list[dict]:
+    """Return only imports whose original OpenTofu address is targeted."""
+    if not targets:
+        return list(imports)
+    return [entry for entry in imports if entry.get("to") in targets]
+
+
 def common_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--url", required=True)
@@ -130,6 +137,14 @@ def make_parser() -> argparse.ArgumentParser:
     common = common_parser()
     for name in ("init", "plan", "apply"):
         sub = subparsers.add_parser(name, parents=[common])
+        if name == "plan":
+            sub.add_argument(
+                "--target",
+                action="append",
+                default=[],
+                metavar="ADDRESS",
+                help="limit planning and imports to an OpenTofu resource address (repeatable)",
+            )
         if name == "apply":
             sub.add_argument("--approve", action="store_true", help="approve applying the saved plan")
     return parser
@@ -167,6 +182,11 @@ def run_command(args: argparse.Namespace) -> int:
         inventory=args.inventory_file,
         state_path=state_path,
     )
+    targets = getattr(args, "target", []) or []
+    target_set = set(targets)
+    original_imports = config.get("import", [])
+    if args.command == "plan":
+        config["import"] = filter_imports(original_imports, target_set)
     write_private(config_path, json.dumps(config, separators=(",", ":")))
 
     env = os.environ.copy()
@@ -201,7 +221,7 @@ def run_command(args: argparse.Namespace) -> int:
             if listed.returncode != 0:
                 raise UdmError("cannot read OpenTofu state; sensitive output suppressed")
             existing = set(listed.stdout.splitlines())
-        for entry in config.get("import", []):
+        for entry in filter_imports(original_imports, target_set):
             address = entry.get("to")
             identifier = entry.get("id")
             if not isinstance(address, str) or not isinstance(identifier, (str, int)):
@@ -227,7 +247,9 @@ def run_command(args: argparse.Namespace) -> int:
         if args.command == "init":
             return 0
         if args.command == "plan":
-            status = run(["plan", "-detailed-exitcode", f"-out={plan_path}"])
+            plan_arguments = ["plan", "-detailed-exitcode", f"-out={plan_path}"]
+            plan_arguments.extend(f"-target={target}" for target in targets)
+            status = run(plan_arguments)
             if plan_path.exists():
                 os.chmod(plan_path, 0o600)
             return status

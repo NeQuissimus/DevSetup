@@ -940,6 +940,12 @@ def validate_inventory(inventory: Any) -> None:
     hosts = inventory.get("hosts")
     if not isinstance(hosts, list):
         raise BootstrapError("inventory hosts must be a list")
+    for field in ("clientNames", "iotNames", "vpnClientNames"):
+        values = inventory.get(field, [])
+        if not isinstance(values, list) or any(not isinstance(value, str) or not value for value in values):
+            raise BootstrapError(f"{field} must be a list of non-empty strings")
+        if len(values) != len(set(values)):
+            raise BootstrapError(f"duplicate inventory {field} entry")
     seen: dict[str, set[str]] = {"mac": set(), "ip": set(), "hostname": set()}
     for host in hosts:
         if not isinstance(host, dict) or not all(key in host for key in ("mac", "ip", "name", "hostname", "wifi")):
